@@ -80,7 +80,7 @@ Convenciones:
 ## 5. Reglas de negocio
 
 - Publicadas: https://claude.ai/artifact/T4pFykv2w8ca69ipSNxLTQ
-- **Copia completa en `docs/reglas-de-negocio.md`** (revisión del 2026-12-20). **El documento publicado todavía no tiene los cambios del 2026-12-20** (archivo, moneda escrita, aviso de unidad): Edwin debe actualizarlo. Si no puedes abrir el enlace, usa la copia. Si Edwin cambia una regla, actualiza los dos (o pídele que actualice el publicado).
+- **Copia completa en `docs/reglas-de-negocio.md`** (revisión del 2026-12-20). **El documento publicado todavía no tiene los cambios del 2026-12-20** (archivo, moneda escrita, aviso de unidad, productos solo desde el catálogo): Edwin debe actualizarlo. Si no puedes abrir el enlace, usa la copia. Si Edwin cambia una regla, actualiza los dos (o pídele que actualice el publicado).
 
 Resumen de lo clave:
 
@@ -190,6 +190,14 @@ Quedó pendiente (necesita decisión o permiso de Edwin):
 4. **Error corregido**: los diálogos de Ajustes y de Modo compra (presupuesto y precio pagado) desechaban su controlador antes de cerrarse y la pantalla fallaba. Ahora todos usan `pedirTexto` (`comun/dialogos.dart`), que es dueño de su controlador.
 
 5. **Página web** (`web/`): presentación de la app y política de privacidad, con la paleta y las fuentes de la app. Si cambia lo que la app guarda, envía o pide (permisos, Pro, compartir), **actualiza la política** y su fecha. Falta enlazarla desde la app (pantalla "Acerca de y créditos") y en la ficha de Google Play.
+
+6. **Productos solo desde el catálogo** (RN-20, RN-23, RN-29 nueva, RN-30, RN-38 nueva, RN-65):
+   - En una lista ya no se crean productos: "Agregar producto" es un buscador del catálogo (`BusquedaCatalogo`, `reglas/busqueda_catalogo.dart`) con las compras frecuentes. `CasosListas.agregarProducto(listaId, productoId, formulario)`; `FormularioProducto` solo lleva cantidad y unidad.
+   - Si no está, "Ese producto no está en el catálogo" con "Crear en el catálogo", que abre el formulario del catálogo (`catalogo/dialogo_producto_catalogo.dart`) con el nombre escrito y deja el producto elegido.
+   - La categoría de un producto en la lista es la del catálogo; ya no se elige en la lista.
+   - Catálogo: "Editar producto" en el menú de Precios (`CasosCatalogo.editarProducto`; cambia nombre y categoría en las listas activas, no en las archivadas) y cambiar el nombre de una tienda (`renombrarTienda`).
+   - Importar sigue creando en el catálogo los productos que no existen y avisa cuántos (`ResultadoImportar.productosNuevos`).
+   - **El documento publicado de reglas no tiene este cambio.**
 
 ### Mejoras anotadas por Edwin (para hacer más adelante)
 

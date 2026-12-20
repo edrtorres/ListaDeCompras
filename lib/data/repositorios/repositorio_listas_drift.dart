@@ -238,6 +238,14 @@ final class RepositorioListasDrift implements RepositorioListas {
   // ───────────────────────────── Catálogo ─────────────────────────────
 
   @override
+  Future<Producto?> producto(int id) async {
+    final fila = await (_bd.select(
+      _bd.productos,
+    )..where((p) => p.id.equals(id))).getSingleOrNull();
+    return fila == null ? null : _aProducto(fila);
+  }
+
+  @override
   Future<Producto?> productoPorNombreNormalizado(String normalizado) async {
     final fila = await (_bd.select(
       _bd.productos,

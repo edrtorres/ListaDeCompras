@@ -5,9 +5,9 @@ import '../../app/dependencias.dart';
 import '../../domain/comun/resultado.dart';
 import '../../domain/constantes/valores_configurables.dart';
 import '../../domain/entidades/tienda.dart';
+import '../../domain/reglas/busqueda_catalogo.dart';
 import '../../domain/valores/categoria.dart';
 import '../../domain/valores/nombre.dart';
-import '../../domain/valores/unidad.dart';
 import '../comun/boton_principal.dart';
 import '../comun/dialogos.dart';
 import '../comun/encabezado.dart';
@@ -15,6 +15,7 @@ import '../comun/entrada_animada.dart';
 import '../comun/estado_vacio.dart';
 import '../comun/fondo_app.dart';
 import '../comun/tarjeta.dart';
+import 'dialogo_producto_catalogo.dart';
 import 'pantalla_producto_catalogo.dart';
 
 /// RN-30 a RN-37: catálogo de productos y tiendas.
@@ -70,6 +71,28 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
     }
   }
 
+  /// RN-30: cambiar el nombre de una tienda.
+  Future<void> _renombrarTienda(BuildContext contexto, Tienda tienda) async {
+    final casos = ref.read(casosCatalogoProvider);
+    final nombre = await pedirTexto(
+      contexto,
+      titulo: 'Cambiar nombre',
+      etiqueta: 'Nombre de la tienda',
+      inicial: tienda.nombre,
+      aceptar: 'Guardar',
+      largoMaximo: ValoresConfigurables.largoNombreTienda,
+      validar: (texto) => switch (Nombre.validarTienda(texto)) {
+        Fallo(:final mensaje) => mensaje,
+        Exito() => null,
+      },
+    );
+    if (nombre == null) return;
+    final resultado = await casos.renombrarTienda(tienda.id, nombre);
+    if (resultado case Fallo(:final mensaje) when contexto.mounted) {
+      mostrarAviso(contexto, mensaje);
+    }
+  }
+
   Future<void> _gestionarTiendas() async {
     await showDialog<void>(
       context: context,
@@ -102,6 +125,7 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(tienda.nombre),
+                  onTap: () => _renombrarTienda(dialogContext, tienda),
                   subtitle: esPro
                       ? null
                       : Text(tienda.activa ? 'Activa' : 'Inactiva'),
@@ -111,26 +135,37 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                           value: tienda.activa,
                           onChanged: (valor) => _cambiarActiva(tienda, valor),
                         ),
-                  trailing: IconButton(
-                    tooltip: 'Borrar tienda',
-                    onPressed: () async {
-                      final borrar = await confirmar(
-                        dialogContext,
-                        titulo: 'Borrar tienda',
-                        mensaje:
-                            'Se borrarán sus precios vigentes e historial.',
-                        aceptar: 'Borrar',
-                        peligro: true,
-                      );
-                      if (!borrar || !dialogContext.mounted) return;
-                      await ref
-                          .read(casosCatalogoProvider)
-                          .borrarTienda(tienda.id);
-                      if (dialogContext.mounted) {
-                        Navigator.pop(dialogContext);
-                      }
-                    },
-                    icon: const Icon(Icons.delete_outline),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Cambiar nombre',
+                        onPressed: () =>
+                            _renombrarTienda(dialogContext, tienda),
+                        icon: const Icon(Icons.edit_outlined),
+                      ),
+                      IconButton(
+                        tooltip: 'Borrar tienda',
+                        onPressed: () async {
+                          final borrar = await confirmar(
+                            dialogContext,
+                            titulo: 'Borrar tienda',
+                            mensaje:
+                                'Se borrarán sus precios vigentes e historial.',
+                            aceptar: 'Borrar',
+                            peligro: true,
+                          );
+                          if (!borrar || !dialogContext.mounted) return;
+                          await ref
+                              .read(casosCatalogoProvider)
+                              .borrarTienda(tienda.id);
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
+                        },
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
                   ),
                 );
               },
@@ -151,26 +186,10 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
     ],
   );
 
-  Future<void> _nuevoProducto() async {
-    final datos = await showDialog<_DatosNuevoProducto>(
-      context: context,
-      builder: (_) => const _DialogoNuevoProducto(),
-    );
-    if (datos == null || !mounted) return;
-    final resultado = await ref
-        .read(casosCatalogoProvider)
-        .crearProducto(
-          nombre: datos.nombre,
-          categoria: datos.categoria,
-          unidad: datos.unidad,
-        );
-    if (!mounted) return;
-    switch (resultado) {
-      case Exito():
-        mostrarAviso(context, 'Producto creado');
-      case Fallo(:final mensaje):
-        mostrarAviso(context, mensaje);
-    }
+  /// RN-20: crea un producto; con [nombre], ya escrito en el formulario.
+  Future<void> _nuevoProducto({String nombre = ''}) async {
+    final id = await crearProductoEnCatalogo(context, nombre: nombre);
+    if (id != null && mounted) mostrarAviso(context, 'Producto creado');
   }
 
   @override
@@ -261,19 +280,32 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                     mensaje: error.toString(),
                   ),
                   data: (lista) {
-                    final filtrados = lista.where((producto) {
-                      final coincideNombre = Nombre.normalizar(producto.nombre)
-                          .contains(Nombre.normalizar(_busqueda));
-                      final coincideCategoria =
-                          _categoria == null ||
-                          producto.categoria == _categoria;
-                      return coincideNombre && coincideCategoria;
-                    }).toList();
+                    final filtrados = BusquedaCatalogo.filtrar(lista, _busqueda)
+                        .where(
+                          (p) =>
+                              _categoria == null || p.categoria == _categoria,
+                        )
+                        .toList();
+                    final buscado = _busqueda.trim();
+                    if (filtrados.isEmpty && buscado.isNotEmpty) {
+                      return EstadoVacio(
+                        icono: Icons.search_off_rounded,
+                        titulo: 'No está en el catálogo',
+                        mensaje: '¿Quieres crear «$buscado»?',
+                        accion: TextButton.icon(
+                          onPressed: () => _nuevoProducto(nombre: buscado),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Crear producto'),
+                        ),
+                      );
+                    }
                     if (filtrados.isEmpty) {
                       return const EstadoVacio(
                         icono: Icons.sell_outlined,
                         titulo: 'Sin productos',
-                        mensaje: 'Crea un producto para comenzar.',
+                        mensaje:
+                            'Crea aquí tus productos y ponles precio en '
+                            'cada tienda. Después los agregas a tus listas.',
                       );
                     }
                     return ListView.separated(
@@ -342,98 +374,6 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
           ),
         ),
       ),
-    );
-  }
-}
-
-final class _DatosNuevoProducto {
-  const _DatosNuevoProducto(this.nombre, this.categoria, this.unidad);
-
-  final String nombre;
-  final Categoria categoria;
-  final Unidad unidad;
-}
-
-class _DialogoNuevoProducto extends StatefulWidget {
-  const _DialogoNuevoProducto();
-
-  @override
-  State<_DialogoNuevoProducto> createState() => _DialogoNuevoProductoState();
-}
-
-class _DialogoNuevoProductoState extends State<_DialogoNuevoProducto> {
-  final _nombre = TextEditingController();
-  Categoria _categoria = Categoria.otros;
-  Unidad _unidad = Unidad.unidad;
-  String? _error;
-
-  @override
-  void dispose() {
-    _nombre.dispose();
-    super.dispose();
-  }
-
-  void _aceptar() {
-    final valido = Nombre.validarProducto(_nombre.text);
-    if (valido is Fallo<String>) {
-      setState(() => _error = valido.mensaje);
-      return;
-    }
-    final limpio = (valido as Exito<String>).valor;
-    Navigator.pop(context, _DatosNuevoProducto(limpio, _categoria, _unidad));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Nuevo producto'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _nombre,
-              maxLength: 50,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Nombre',
-                errorText: _error,
-              ),
-            ),
-            DropdownButtonFormField<Categoria>(
-              initialValue: _categoria,
-              decoration: const InputDecoration(labelText: 'Categoría'),
-              items: [
-                for (final categoria in Categoria.values)
-                  DropdownMenuItem(
-                    value: categoria,
-                    child: Text(categoria.etiqueta),
-                  ),
-              ],
-              onChanged: (valor) =>
-                  setState(() => _categoria = valor ?? Categoria.otros),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<Unidad>(
-              initialValue: _unidad,
-              decoration: const InputDecoration(labelText: 'Unidad'),
-              items: [
-                for (final unidad in Unidad.values)
-                  DropdownMenuItem(value: unidad, child: Text(unidad.etiqueta)),
-              ],
-              onChanged: (valor) =>
-                  setState(() => _unidad = valor ?? Unidad.unidad),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(onPressed: _aceptar, child: const Text('Crear')),
-      ],
     );
   }
 }

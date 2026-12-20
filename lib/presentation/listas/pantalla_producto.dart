@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,19 +7,24 @@ import '../../domain/comun/resultado.dart';
 import '../../domain/constantes/valores_configurables.dart';
 import '../../domain/entidades/item_lista.dart';
 import '../../domain/entidades/producto.dart';
+import '../../domain/reglas/busqueda_catalogo.dart';
 import '../../domain/valores/cantidad.dart';
-import '../../domain/valores/categoria.dart';
 import '../../domain/valores/unidad.dart';
 import '../comun/boton_principal.dart';
 import '../comun/dialogos.dart';
 import '../comun/entrada_animada.dart';
+import '../comun/estado_vacio.dart';
 import '../comun/fondo_app.dart';
+import '../comun/tarjeta.dart';
+import '../catalogo/dialogo_producto_catalogo.dart';
 import '../tema/fuentes.dart';
 
-/// Agregar un producto a una lista o, con [item], editarlo (RN-20 a RN-27).
+/// Agregar a una lista un producto del catálogo o, con [item], editar su
+/// cantidad y unidad (RN-21 a RN-24, RN-27, RN-29). En una lista no se crean
+/// productos: se eligen del catálogo; si no está, se ofrece crearlo allí.
 ///
-/// La pantalla solo junta lo que el usuario escribe; validar y guardar lo
-/// hace el dominio (RN-03).
+/// La pantalla solo junta lo que el usuario elige; validar y guardar lo hace
+/// el dominio (RN-03).
 class PantallaProducto extends ConsumerStatefulWidget {
   const PantallaProducto({super.key, required this.listaId, this.item});
 
@@ -36,52 +39,50 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
   late final ItemLista? _item = widget.item;
   bool get _editando => _item != null;
 
-  late final _nombre = TextEditingController(text: _item?.nombre ?? '');
+  /// RN-29: producto del catálogo elegido para agregar.
+  Producto? _elegido;
+
+  final _busqueda = TextEditingController();
   late final _cantidad = TextEditingController(
     text: (_item?.cantidad ?? Cantidad.uno).formatear(),
   );
 
   late Unidad _unidad = _item?.unidad ?? Unidad.unidad;
-  late Categoria _categoria = _item?.categoria ?? Categoria.otros;
-
-  /// Si el usuario ya eligió unidad o categoría, no se cambian solas.
-  bool _unidadElegida = false;
-  bool _categoriaElegida = false;
   String? _avisoCantidad;
   bool _guardando = false;
 
-  Timer? _espera;
   late final Future<List<Producto>> _sugerencias = _editando
       ? Future.value(const [])
       : ref.read(casosListasProvider).sugerencias(widget.listaId);
 
   @override
   void dispose() {
-    _espera?.cancel();
-    _nombre.dispose();
+    _busqueda.dispose();
     _cantidad.dispose();
     super.dispose();
   }
 
-  /// RN-22 y RN-23: al escribir un nombre que ya está en el catálogo,
-  /// propone su última unidad y su categoría.
-  void _alCambiarNombre(String texto) {
-    _espera?.cancel();
-    _espera = Timer(const Duration(milliseconds: 300), () async {
-      final defecto = await ref
-          .read(casosListasProvider)
-          .valoresPorDefecto(texto);
-      if (!mounted || defecto == null) return;
-      setState(() {
-        if (!_unidadElegida) _aplicarUnidad(defecto.unidad);
-        if (!_categoriaElegida) _categoria = defecto.categoria;
-      });
+  /// RN-22 y RN-29: al elegir un producto se propone su última unidad usada
+  /// o la del catálogo.
+  Future<void> _elegir(Producto producto) async {
+    FocusScope.of(context).unfocus();
+    final unidad = await ref
+        .read(casosListasProvider)
+        .unidadPorDefecto(producto);
+    if (!mounted) return;
+    setState(() {
+      _elegido = producto;
+      _aplicarUnidad(unidad);
     });
   }
 
-  void _elegirSugerencia(Producto producto) {
-    _nombre.text = producto.nombre;
-    _alCambiarNombre(producto.nombre);
+  /// RN-29: crea el producto en el catálogo con el nombre buscado y lo deja
+  /// elegido para la lista.
+  Future<void> _crearEnCatalogo() async {
+    final id = await crearProductoEnCatalogo(context, nombre: _busqueda.text);
+    if (id == null || !mounted) return;
+    final producto = await ref.read(casosCatalogoProvider).producto(id);
+    if (producto != null && mounted) await _elegir(producto);
   }
 
   /// RN-21: si la cantidad tiene decimales y la unidad nueva es unidad o
@@ -113,15 +114,13 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
   Future<void> _guardar() async {
     setState(() => _guardando = true);
     final formulario = FormularioProducto(
-      nombre: _nombre.text,
       cantidad: _cantidad.text,
       unidad: _unidad,
-      categoria: _categoria,
     );
     final casos = ref.read(casosListasProvider);
     final resultado = _editando
         ? await casos.editarProducto(_item!.id, formulario)
-        : await casos.agregarProducto(widget.listaId, formulario);
+        : await casos.agregarProducto(widget.listaId, _elegido!.id, formulario);
     if (!mounted) return;
     setState(() => _guardando = false);
     switch (resultado) {
@@ -151,12 +150,16 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
     const etiqueta = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+    final buscando = !_editando && _elegido == null;
 
     var indice = 0;
     Widget seccion(Widget hijo) => EntradaAnimada(
       retraso: EntradaAnimada.escalonado(indice++),
       child: Padding(padding: const EdgeInsets.only(bottom: 22), child: hijo),
     );
+
+    final nombre = _item?.nombre ?? _elegido?.nombre ?? '';
+    final categoria = _item?.categoria ?? _elegido?.categoria;
 
     return FondoApp(
       child: Scaffold(
@@ -188,122 +191,237 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
                   ),
                 ),
               ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                  children: [
-                    seccion(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Producto', style: etiqueta),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _nombre,
-                            readOnly: _editando,
-                            autofocus: !_editando,
-                            maxLength: ValoresConfigurables.largoNombreProducto,
-                            textCapitalization: TextCapitalization.sentences,
-                            onChanged: _alCambiarNombre,
-                            decoration: InputDecoration(
-                              hintText: 'Ej.: Leche',
-                              counterText: '',
-                              helperText: _editando
-                                  ? 'Para otro producto, quítalo y agrega uno nuevo'
-                                  : null,
-                            ),
-                          ),
-                          _Sugerencias(
-                            futuro: _sugerencias,
-                            onElegir: _elegirSugerencia,
-                          ),
-                        ],
-                      ),
-                    ),
-                    seccion(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+              if (buscando)
+                Expanded(
+                  child: _Buscador(
+                    control: _busqueda,
+                    sugerencias: _sugerencias,
+                    onElegir: _elegir,
+                    onCrear: _crearEnCatalogo,
+                  ),
+                )
+              else ...[
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                    children: [
+                      seccion(
+                        Tarjeta(
+                          child: Row(
                             children: [
-                              const Expanded(
-                                child: Text('Cantidad', style: etiqueta),
-                              ),
-                              _Contador(
-                                control: _cantidad,
-                                unidad: _unidad,
-                                onPaso: _paso,
-                                onEscribir: () =>
-                                    setState(() => _avisoCantidad = null),
-                              ),
-                            ],
-                          ),
-                          if (_avisoCantidad != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(
-                                _avisoCantidad!,
-                                style: TextStyle(
-                                  color: esquema.error,
-                                  fontSize: 13,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      nombre,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    if (categoria != null)
+                                      Text(
+                                        categoria.etiqueta,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: esquema.onSurfaceVariant,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    seccion(
-                      _Opciones<Unidad>(
-                        titulo: 'Unidad',
-                        opciones: Unidad.values,
-                        elegida: _unidad,
-                        etiqueta: (u) => u.etiqueta,
-                        onElegir: (u) => setState(() {
-                          _unidadElegida = true;
-                          _aplicarUnidad(u);
-                        }),
-                      ),
-                    ),
-                    seccion(
-                      _Opciones<Categoria>(
-                        titulo: 'Categoría',
-                        opciones: ValoresConfigurables.categoriasValidas,
-                        elegida: _categoria,
-                        etiqueta: (c) => c.etiqueta,
-                        onElegir: (c) => setState(() {
-                          _categoriaElegida = true;
-                          _categoria = c;
-                        }),
-                      ),
-                    ),
-                    if (_editando)
-                      Center(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: esquema.error,
+                              if (!_editando)
+                                TextButton(
+                                  onPressed: () =>
+                                      setState(() => _elegido = null),
+                                  child: const Text('Cambiar'),
+                                ),
+                            ],
                           ),
-                          onPressed: _quitar,
-                          icon: const Icon(Icons.remove_circle_outline),
-                          label: const Text('Quitar de la lista'),
                         ),
                       ),
-                  ],
+                      seccion(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text('Cantidad', style: etiqueta),
+                                ),
+                                _Contador(
+                                  control: _cantidad,
+                                  unidad: _unidad,
+                                  onPaso: _paso,
+                                  onEscribir: () =>
+                                      setState(() => _avisoCantidad = null),
+                                ),
+                              ],
+                            ),
+                            if (_avisoCantidad != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  _avisoCantidad!,
+                                  style: TextStyle(
+                                    color: esquema.error,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      seccion(
+                        _Opciones<Unidad>(
+                          titulo: 'Unidad',
+                          opciones: Unidad.values,
+                          elegida: _unidad,
+                          etiqueta: (u) => u.etiqueta,
+                          onElegir: (u) => setState(() => _aplicarUnidad(u)),
+                        ),
+                      ),
+                      if (_editando)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'El nombre y la categoría se cambian en el '
+                            'Catálogo.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: esquema.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      if (_editando)
+                        Center(
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              foregroundColor: esquema.error,
+                            ),
+                            onPressed: _quitar,
+                            icon: const Icon(Icons.remove_circle_outline),
+                            label: const Text('Quitar de la lista'),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: BotonPrincipal(
-                  etiqueta: _editando
-                      ? 'Guardar cambios'
-                      : 'Agregar a la lista',
-                  anchoCompleto: true,
-                  onPressed: _guardando ? null : _guardar,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: BotonPrincipal(
+                    etiqueta: _editando
+                        ? 'Guardar cambios'
+                        : 'Agregar a la lista',
+                    anchoCompleto: true,
+                    onPressed: _guardando ? null : _guardar,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// RN-27 y RN-29: buscador del catálogo con las compras frecuentes. Si no
+/// encuentra el producto, ofrece crearlo en el catálogo.
+class _Buscador extends ConsumerStatefulWidget {
+  const _Buscador({
+    required this.control,
+    required this.sugerencias,
+    required this.onElegir,
+    required this.onCrear,
+  });
+
+  final TextEditingController control;
+  final Future<List<Producto>> sugerencias;
+  final ValueChanged<Producto> onElegir;
+  final VoidCallback onCrear;
+
+  @override
+  ConsumerState<_Buscador> createState() => _BuscadorState();
+}
+
+class _BuscadorState extends ConsumerState<_Buscador> {
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final catalogo = ref.watch(productosCatalogoProvider).value;
+    final texto = widget.control.text;
+    final encontrados = catalogo == null
+        ? const <Producto>[]
+        : BusquedaCatalogo.filtrar(catalogo, texto);
+    final vacio = catalogo != null && catalogo.isEmpty;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: [
+        TextField(
+          controller: widget.control,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            hintText: 'Buscar en el catálogo',
+            prefixIcon: Icon(Icons.search_rounded),
+          ),
+        ),
+        if (texto.trim().isEmpty)
+          _Sugerencias(futuro: widget.sugerencias, onElegir: widget.onElegir),
+        const SizedBox(height: 16),
+        if (catalogo != null && (vacio || encontrados.isEmpty))
+          EstadoVacio(
+            icono: Icons.inventory_2_outlined,
+            titulo: CasosListas.avisoNoEnCatalogo,
+            mensaje: vacio
+                ? 'Tu catálogo está vacío. Crea tus productos en el '
+                      'catálogo y ponles precio en cada tienda.'
+                : 'Créalo en el catálogo para agregarlo a la lista.',
+            accion: FilledButton.icon(
+              onPressed: widget.onCrear,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Crear en el catálogo'),
+            ),
+          )
+        else
+          for (final producto in encontrados)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Tarjeta(
+                onTap: () => widget.onElegir(producto),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            producto.nombre,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            producto.categoria.etiqueta,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: esquema.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.add_circle_outline, color: esquema.primary),
+                  ],
+                ),
+              ),
+            ),
+      ],
     );
   }
 }

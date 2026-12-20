@@ -130,10 +130,16 @@ class _PantallaInicioState extends ConsumerState<PantallaInicio> {
     if (!mounted) return;
     switch (resultado) {
       case Exito(:final valor):
-        mostrarAviso(context, 'Lista recibida');
+        // RN-65: avisa si se crearon productos en el catálogo.
+        mostrarAviso(
+          context,
+          valor.productosNuevos == 0
+              ? 'Lista recibida'
+              : CasosListas.avisoProductosNuevos(valor.productosNuevos),
+        );
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => PantallaLista(listaId: valor),
+            builder: (_) => PantallaLista(listaId: valor.listaId),
           ),
         );
       case Fallo(:final mensaje):

@@ -19,6 +19,16 @@ abstract interface class RepositorioCatalogo {
   });
   Future<void> actualizarUnidadProducto(int id, Unidad unidad);
 
+  /// RN-38: cambia nombre, categoría y unidad por defecto del producto, y el
+  /// nombre y la categoría de sus filas en listas activas (no en archivadas).
+  Future<void> actualizarProducto({
+    required int id,
+    required String nombre,
+    required String nombreNormalizado,
+    required Categoria categoria,
+    required Unidad unidadDefecto,
+  });
+
   Stream<List<Tienda>> observarTiendas();
   Future<Tienda?> tiendaPorNombreNormalizado(String nombreNormalizado);
   Future<int> contarTiendasActivas();
@@ -28,6 +38,7 @@ abstract interface class RepositorioCatalogo {
     DateTime creadaEn,
   );
   Future<void> borrarTienda(int id);
+  Future<void> renombrarTienda(int id, String nombre, String nombreNormalizado);
   Future<void> ponerTiendaActiva(int id, bool activa);
 
   /// RN-72: cuántos precios vigentes tiene cada tienda (id → cantidad).

@@ -1,6 +1,6 @@
 # Reglas de negocio · App de lista de compras
 
-> Copia de las reglas de negocio publicadas en https://claude.ai/artifact/T4pFykv2w8ca69ipSNxLTQ (revisión del 2026-12-20: compartir por archivo, moneda escrita y aviso de unidad). Si hay diferencias, manda el documento publicado; actualiza esta copia cuando cambie.
+> Copia de las reglas de negocio publicadas en https://claude.ai/artifact/T4pFykv2w8ca69ipSNxLTQ (revisión del 2026-12-20: compartir por archivo, moneda escrita, aviso de unidad y productos solo desde el catálogo). Si hay diferencias, manda el documento publicado; actualiza esta copia cuando cambie.
 
 2026-12-20 · Edwin Torres
 
@@ -27,18 +27,19 @@ Una lista es un conjunto de productos por comprar, con nombre propio. Todos los 
 
 ## Productos dentro de una lista
 
-Cada producto de una lista apunta a un producto del catálogo; si no existe, se crea en el catálogo al agregarlo.
+Cada producto de una lista es un producto del catálogo. En una lista no se crean productos: se eligen del catálogo (RN-29). Los productos se crean, editan y borran en el catálogo (RN-37, RN-38).
 
-- **RN-20 · Nombre.** Entre `LARGO_MIN_NOMBRE` y `LARGO_NOMBRE_PRODUCTO` caracteres. Se compara sin mayúsculas, tildes ni espacios extra: “Plátano” y “platano ” son el mismo producto. El catálogo guarda cada producto una sola vez por nombre normalizado: agregar un producto con un nombre normalizado que ya existe reutiliza el del catálogo.
+- **RN-20 · Nombre.** Entre `LARGO_MIN_NOMBRE` y `LARGO_NOMBRE_PRODUCTO` caracteres. Se compara sin mayúsculas, tildes ni espacios extra: “Plátano” y “platano ” son el mismo producto. El catálogo guarda cada producto una sola vez por nombre normalizado. El nombre se valida al crear o editar un producto en el catálogo; crear o renombrar un producto con un nombre normalizado que ya existe muestra “Ya existe el producto X”.
 - **RN-21 · Cantidad.** Se guarda como entero en milésimas (`ESCALA_CANTIDAD` = 1000; 1.5 lb = 1500), igual que el dinero en centavos (RN-04): nunca como double. Rango: mayor o igual que `CANTIDAD_MIN` y hasta `MAX_CANTIDAD_MILESIMAS`. Admite hasta `MAX_DECIMALES_CANTIDAD` decimales solo en unidades de peso o volumen (`UNIDADES_PESO_VOLUMEN`); en `UNIDADES_ENTERAS` debe ser entera (1.5 unidades no). Si un producto pasa de una unidad de peso o volumen a unidad o paquete, no se redondea: se pide la cantidad de nuevo con el aviso “Escribe la cantidad en <unidad>”.
 - **RN-22 · Unidad.** Una de `UNIDADES_VALIDAS`: unidad, lb, kg, litro, galón, paquete. Por defecto, la última usada con ese producto.
-- **RN-23 · Categoría.** Una de `CATEGORIAS_VALIDAS` (la lista ordenada de RN-28, incluida “Otros”). Por defecto, la del producto en el catálogo.
+- **RN-23 · Categoría.** Una de `CATEGORIAS_VALIDAS` (la lista ordenada de RN-28, incluida “Otros”). Es la del producto en el catálogo. En la lista no se cambia: se cambia editando el producto en el catálogo (RN-38).
 - **RN-24 · Duplicados en la misma lista.** Si el producto ya está con la misma unidad, se suma la cantidad; la fila conserva su orden (RN-28). Con otra unidad, se agrega como fila aparte con orden nuevo (último + 1).
 - **RN-25 · Precio estimado desde tiendas.** La app no guarda ni solicita un precio manual por producto de la lista. Para cada producto se toma el menor precio por unidad base entre los precios vigentes de las tiendas activas que sean convertibles a la unidad de la lista (RN-34 y RN-35). Se calcula el costo para la cantidad de la lista y se redondea según RN-55. El estimado se deriva de los precios actuales del catálogo cada vez que se consulta la lista; si cambian los precios de tienda, el estimado cambia. Si no hay un precio compatible en ninguna tienda activa, el producto queda sin estimado. Si el producto no tiene precio compatible pero sí tiene precios en tiendas activas con una unidad de otra dimensión (RN-35), la lista y el comparador lo avisan: “Leche: hay precios por unidad, pero en la lista está en litros”, con un botón para cambiar la unidad del producto en la lista. Nunca se convierte entre dimensiones. El precio pagado durante la compra sigue siendo un dato aparte (RN-82).
 
 - **RN-26 · Marcar.** Marcar o desmarcar no cambia el costo estimado ni la cantidad. Los estimados pueden cambiar cuando cambian los precios de tienda (RN-25). Los marcados bajan al final de su categoría.
 - **RN-27 · Sugerencias.** “Compras frecuentes” muestra los `MAX_SUGERENCIAS` productos más agregados en los últimos `DIAS_FRECUENTES` días que no están ya en la lista.
 - **RN-28 · Orden en la lista.** Los productos se agrupan por categoría, en el orden fijo de `CATEGORIAS_VALIDAS`: Frutas y verduras, Lácteos y huevos, Carnes, Granos y despensa, Limpieza, Otros. Dentro de cada categoría van primero los pendientes y después los marcados (RN-26). Dentro de cada grupo se ordenan por el campo `orden`, un entero que se asigna al agregar (último + 1) y que cambia solo si el usuario arrastra el producto. Al marcar o desmarcar, el producto conserva su `orden`, así vuelve a su lugar. Los productos importados (RN-65) entran en el orden en que vienen en el archivo; si combinan con uno existente (RN-66), conservan el orden del existente.
+- **RN-29 · Agregar a una lista.** “Agregar producto” muestra un buscador del catálogo y las compras frecuentes (RN-27). Se elige un producto del catálogo y se indican cantidad (RN-21) y unidad (RN-22); la unidad por defecto es la última usada con ese producto o, si no hay, la del catálogo. Si el catálogo está vacío o la búsqueda no encuentra el producto, la app dice “Ese producto no está en el catálogo” con el botón “Crear en el catálogo”, que abre el formulario de producto nuevo del catálogo con el nombre ya escrito; al guardarlo, el producto queda elegido para la lista.
 
 ## Catálogo, tiendas y precios
 
@@ -46,7 +47,7 @@ El catálogo guarda cada producto una sola vez, y cada producto puede tener un p
 
 **Estructura:** `Tienda` (nombre) ← `Precio` (producto, tienda, monto en centavos, cantidad y unidad de la presentación, fecha) → `Producto` (nombre, categoría, unidad por defecto).
 
-- **RN-30 · Tiendas.** Nombre entre `LARGO_MIN_NOMBRE` y `LARGO_NOMBRE_TIENDA` caracteres, único (sin distinguir mayúsculas ni tildes). Borrar una tienda borra sus precios vigentes y su historial de precios, con confirmación.
+- **RN-30 · Tiendas.** Nombre entre `LARGO_MIN_NOMBRE` y `LARGO_NOMBRE_TIENDA` caracteres, único (sin distinguir mayúsculas ni tildes). Se puede cambiar el nombre de una tienda, con la misma validación. Borrar una tienda borra sus precios vigentes y su historial de precios, con confirmación.
 - **RN-31 · Un precio vigente por producto y tienda.** Anotar un precio nuevo reemplaza al anterior; el anterior pasa al historial de precios.
 - **RN-32 · Monto válido.** Mayor o igual que `MONTO_MIN` y hasta `MAX_MONTO_CENTAVOS` en la moneda de la app (RN-50).
 - **RN-33 · Precio viejo.** Un precio con más de `DIAS_PRECIO_VIEJO` días se marca “viejo”. Se sigue usando, pero el comparador lo señala. Cambiar `DIAS_PRECIO_VIEJO` aplica retroactivamente a todos los precios guardados.
@@ -54,6 +55,7 @@ El catálogo guarda cada producto una sola vez, y cada producto puede tener un p
 - **RN-35 · Sin conversión posible.** Dos precios en unidades que no se pueden convertir (paquete contra lb) no se comparan entre sí.
 - **RN-36 · Más barato.** El “desde” del catálogo es el precio por unidad base más bajo entre los precios cuya unidad sea de la misma dimensión que la unidad por defecto del producto (peso con peso, volumen con volumen, unidad/paquete con unidad/paquete). Los precios de otra dimensión no entran en el “desde”. En empate gana el precio más reciente.
 - **RN-37 · Borrar un producto del catálogo.** Si el producto está en alguna lista activa, no se puede borrar: la app dice en qué listas está. Si solo está en listas archivadas, se puede borrar con confirmación; en el historial queda su nombre como texto. Borrarlo borra también sus precios y su historial de precios.
+- **RN-38 · Editar un producto del catálogo.** Se pueden cambiar el nombre (RN-20), la categoría (RN-23) y la unidad por defecto (RN-22). El cambio de nombre y de categoría se ve en las listas activas; las listas archivadas conservan el nombre y la categoría que tenían (RN-37). Cambiar la unidad por defecto no cambia la unidad de los productos que ya están en listas.
 
 ## Comparador de precios
 
@@ -100,7 +102,7 @@ Al compartir, la lista viaja completa dentro de un archivo JSON que el usuario e
   - el nombre de la lista rompe RN-10, o algún producto rompe RN-20, RN-21, RN-22 o RN-23.
 
   Los campos que la app no conoce (por ejemplo una moneda o un precio de versiones anteriores) se ignoran.
-- **RN-65 · Importar.** El archivo se abre tocándolo en WhatsApp y eligiendo “Lista de compras”, o con el botón “Importar lista” de Mis listas, que abre el selector de archivos de Android. Antes de importar se muestra el nombre y el número de productos, y el usuario elige: agregar como lista nueva o combinar con una existente. Si ya se está en el límite de listas (RN-12), “agregar como lista nueva” se rechaza con el aviso de RN-12. Los productos importados entran en el orden del archivo.
+- **RN-65 · Importar.** El archivo se abre tocándolo en WhatsApp y eligiendo “Lista de compras”, o con el botón “Importar lista” de Mis listas, que abre el selector de archivos de Android. Antes de importar se muestra el nombre y el número de productos, y el usuario elige: agregar como lista nueva o combinar con una existente. Si ya se está en el límite de listas (RN-12), “agregar como lista nueva” se rechaza con el aviso de RN-12. Los productos importados entran en el orden del archivo. Es el único caso en que se crean productos fuera de la pantalla del catálogo: si un producto del archivo no existe en el catálogo local (mismo nombre normalizado, RN-20), se crea en el catálogo con el nombre, la categoría y la unidad del archivo. Si ya existe, se usan su nombre y su categoría del catálogo (RN-23). Al terminar, si se crearon productos, la app avisa “Se agregaron N productos nuevos a tu catálogo. Ponles precio para compararlos”.
 - **RN-66 · Al combinar.** Se aplica RN-24: mismo producto y unidad suma cantidades; si no, fila aparte. Los productos combinados conservan el orden del existente (RN-28).
 - **RN-67 · Precios recibidos.** El archivo no incluye precios. Los productos importados usan, si existen, los precios vigentes compatibles del catálogo local por tienda (RN-25). Los precios por tienda de quien comparte no se importan ni se mezclan con los precios locales.
 

@@ -63,14 +63,17 @@ void main() {
     await tester.runAsync(() async {
       lista =
           (await casos.crearLista('Súper', esPro: false) as Exito<int>).valor;
+      final leche = await RepositorioListasDrift(bd).crearProducto(
+        nombre: 'Leche',
+        nombreNormalizado: 'leche',
+        categoria: Categoria.lacteosYHuevos,
+        unidadDefecto: Unidad.litro,
+        creadoEn: DateTime(2026, 12, 20),
+      );
       await casos.agregarProducto(
         lista,
-        const FormularioProducto(
-          nombre: 'Leche',
-          cantidad: '1',
-          unidad: Unidad.litro,
-          categoria: Categoria.lacteosYHuevos,
-        ),
+        leche,
+        const FormularioProducto(cantidad: '1', unidad: Unidad.litro),
       );
       final ahora = DateTime(2026, 12, 20);
       final tienda = await bd

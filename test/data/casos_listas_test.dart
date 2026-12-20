@@ -12,6 +12,7 @@ import 'package:listadecompras/domain/entidades/item_lista.dart';
 import 'package:listadecompras/domain/valores/cantidad.dart';
 import 'package:listadecompras/domain/valores/categoria.dart';
 import 'package:listadecompras/domain/valores/dinero.dart';
+import 'package:listadecompras/domain/valores/nombre.dart';
 import 'package:listadecompras/domain/valores/unidad.dart';
 
 void main() {
@@ -31,20 +32,55 @@ void main() {
   Future<int> nuevaLista([String nombre = 'Súper']) async =>
       (await casos.crearLista(nombre, esPro: false) as Exito<int>).valor;
 
-  FormularioProducto form(
+  /// Lo que se agrega: el nombre del producto del catálogo y el formulario.
+  ({String nombre, Categoria categoria, FormularioProducto formulario}) form(
     String nombre, {
     String cantidad = '1',
     Unidad unidad = Unidad.unidad,
     Categoria categoria = Categoria.otros,
-  }) => FormularioProducto(
+  }) => (
     nombre: nombre,
-    cantidad: cantidad,
-    unidad: unidad,
     categoria: categoria,
+    formulario: FormularioProducto(cantidad: cantidad, unidad: unidad),
   );
 
-  Future<void> agregar(int lista, FormularioProducto f) async {
-    final r = await casos.agregarProducto(lista, f);
+  /// RN-29: el producto se crea antes en el catálogo (como lo haría el
+  /// usuario en la pantalla del catálogo); si ya existe, se reutiliza.
+  Future<int> enCatalogo(
+    String nombre, {
+    Categoria categoria = Categoria.otros,
+    Unidad unidad = Unidad.unidad,
+  }) async {
+    final normalizado = Nombre.normalizar(nombre);
+    final existente = await repo.productoPorNombreNormalizado(normalizado);
+    if (existente != null) return existente.id;
+    return repo.crearProducto(
+      nombre: nombre.trim(),
+      nombreNormalizado: normalizado,
+      categoria: categoria,
+      unidadDefecto: unidad,
+      creadoEn: ahora,
+    );
+  }
+
+  Future<Resultado<void>> intentar(
+    int lista,
+    ({String nombre, Categoria categoria, FormularioProducto formulario}) f,
+  ) async => casos.agregarProducto(
+    lista,
+    await enCatalogo(
+      f.nombre,
+      categoria: f.categoria,
+      unidad: f.formulario.unidad,
+    ),
+    f.formulario,
+  );
+
+  Future<void> agregar(
+    int lista,
+    ({String nombre, Categoria categoria, FormularioProducto formulario}) f,
+  ) async {
+    final r = await intentar(lista, f);
     expect(r, isA<Exito<void>>(), reason: r is Fallo ? r.mensaje : null);
   }
 
@@ -119,53 +155,59 @@ void main() {
     });
   });
 
-  group('RN-20 a RN-25 · Agregar productos', () {
-    test(
-      'RN-20 · reutiliza el producto del catálogo por nombre normalizado',
-      () async {
-        final lista = await nuevaLista();
-        await agregar(
-          lista,
-          form('Plátano', categoria: Categoria.frutasYVerduras),
-        );
-        final otra = await nuevaLista('Otra');
-        await agregar(otra, form('platano '));
-        final productos = await bd.select(bd.productos).get();
-        expect(productos, hasLength(1));
-        expect(productos.single.nombre, 'Plátano');
-        expect((await items(otra)).single.productoId, productos.single.id);
-      },
-    );
+  group('RN-20 a RN-29 · Agregar productos', () {
+    test('RN-29 y RN-23 · agrega el producto del catálogo con su nombre y '
+        'categoría', () async {
+      final platano = await enCatalogo(
+        'Plátano',
+        categoria: Categoria.frutasYVerduras,
+      );
+      final lista = await nuevaLista();
+      final r = await casos.agregarProducto(
+        lista,
+        platano,
+        const FormularioProducto(cantidad: '6', unidad: Unidad.unidad),
+      );
+      expect(r, isA<Exito<void>>());
+      final item = (await items(lista)).single;
+      expect(item.productoId, platano);
+      expect(item.nombre, 'Plátano');
+      expect(item.categoria, Categoria.frutasYVerduras);
+    });
+
+    test('RN-29 · en una lista no se crean productos', () async {
+      final lista = await nuevaLista();
+      final r = await casos.agregarProducto(
+        lista,
+        999,
+        const FormularioProducto(cantidad: '1', unidad: Unidad.unidad),
+      );
+      expect((r as Fallo).mensaje, CasosListas.avisoNoEnCatalogo);
+      expect(await bd.select(bd.productos).get(), isEmpty);
+      expect(await items(lista), isEmpty);
+    });
 
     test('RN-21 · valida la cantidad según la unidad', () async {
       final lista = await nuevaLista();
-      final r = await casos.agregarProducto(
+      final r = await intentar(
         lista,
         form('Aguacate', cantidad: '1.5', unidad: Unidad.unidad),
       );
       expect((r as Fallo).mensaje, 'En unidad la cantidad debe ser entera');
-      // Nada quedó guardado, ni siquiera el producto en el catálogo.
-      expect(await bd.select(bd.productos).get(), isEmpty);
+      expect(await items(lista), isEmpty);
     });
 
     test(
-      'RN-22 y RN-23 · por defecto, la última unidad y la categoría',
+      'RN-22 · por defecto, la unidad del catálogo y luego la última usada',
       () async {
         final lista = await nuevaLista();
-        expect(await casos.valoresPorDefecto('Leche'), isNull);
-        await agregar(
-          lista,
-          form(
-            'Leche',
-            unidad: Unidad.litro,
-            categoria: Categoria.lacteosYHuevos,
-          ),
-        );
+        final id = await enCatalogo('Leche', unidad: Unidad.litro);
+        final leche = (await repo.producto(id))!;
+        expect(await casos.unidadPorDefecto(leche), Unidad.litro);
+        await agregar(lista, form('Leche', unidad: Unidad.litro));
         ahora = ahora.add(const Duration(minutes: 1));
         await agregar(lista, form('Leche', unidad: Unidad.galon));
-        final defecto = await casos.valoresPorDefecto('  LECHE');
-        expect(defecto!.unidad, Unidad.galon);
-        expect(defecto.categoria, Categoria.lacteosYHuevos);
+        expect(await casos.unidadPorDefecto(leche), Unidad.galon);
       },
     );
 
@@ -197,10 +239,7 @@ void main() {
     test('RN-24 · la suma no pasa de 999', () async {
       final lista = await nuevaLista();
       await agregar(lista, form('Arroz', cantidad: '998'));
-      final r = await casos.agregarProducto(
-        lista,
-        form('Arroz', cantidad: '2'),
-      );
+      final r = await intentar(lista, form('Arroz', cantidad: '2'));
       expect(r, isA<Fallo<void>>());
       expect((await items(lista)).single.cantidad, const Cantidad(998000));
     });
@@ -239,33 +278,36 @@ void main() {
     test('no se agrega a una lista archivada', () async {
       final lista = await nuevaLista();
       await casos.terminarCompra(lista, pasarPendientes: false, esPro: false);
-      expect(
-        await casos.agregarProducto(lista, form('Pan')),
-        isA<Fallo<void>>(),
-      );
+      expect(await intentar(lista, form('Pan')), isA<Fallo<void>>());
     });
   });
 
   group('Editar productos', () {
-    test('cambia cantidad, unidad y categoría', () async {
-      final lista = await nuevaLista();
-      await agregar(lista, form('Queso', cantidad: '1', unidad: Unidad.lb));
-      final id = (await items(lista)).single.id;
-      final r = await casos.editarProducto(
-        id,
-        form(
-          'Queso',
-          cantidad: '1.25',
-          unidad: Unidad.kg,
-          categoria: Categoria.lacteosYHuevos,
-        ),
-      );
-      expect(r, isA<Exito<void>>());
-      final i = (await items(lista)).single;
-      expect(i.cantidad, const Cantidad(1250));
-      expect(i.unidad, Unidad.kg);
-      expect(i.categoria, Categoria.lacteosYHuevos);
-    });
+    test(
+      'cambia cantidad y unidad; la categoría es la del catálogo (RN-23)',
+      () async {
+        final lista = await nuevaLista();
+        await agregar(
+          lista,
+          form(
+            'Queso',
+            cantidad: '1',
+            unidad: Unidad.lb,
+            categoria: Categoria.lacteosYHuevos,
+          ),
+        );
+        final id = (await items(lista)).single.id;
+        final r = await casos.editarProducto(
+          id,
+          form('Queso', cantidad: '1.25', unidad: Unidad.kg).formulario,
+        );
+        expect(r, isA<Exito<void>>());
+        final i = (await items(lista)).single;
+        expect(i.cantidad, const Cantidad(1250));
+        expect(i.unidad, Unidad.kg);
+        expect(i.categoria, Categoria.lacteosYHuevos);
+      },
+    );
 
     test(
       'RN-24 · si queda igual a otra fila del mismo producto, se juntan',
@@ -279,7 +321,7 @@ void main() {
         final segunda = (await items(lista))[1].id;
         await casos.editarProducto(
           segunda,
-          form('Tomate', cantidad: '1', unidad: Unidad.lb),
+          form('Tomate', cantidad: '1', unidad: Unidad.lb).formulario,
         );
         final todos = await items(lista);
         expect(todos, hasLength(1));
@@ -446,8 +488,12 @@ void main() {
         combinarListaId: combinar,
         esPro: false,
       );
-      expect(r, isA<Exito<int>>(), reason: r is Fallo<int> ? r.mensaje : null);
-      return (r as Exito<int>).valor;
+      expect(
+        r,
+        isA<Exito<ResultadoImportar>>(),
+        reason: r is Fallo<ResultadoImportar> ? r.mensaje : null,
+      );
+      return (r as Exito<ResultadoImportar>).valor.listaId;
     }
 
     test(
@@ -471,12 +517,32 @@ void main() {
       expect(filas.first.cantidad, const Cantidad(2000));
     });
 
-    test('RN-20 · usa el nombre del catálogo', () async {
-      final lista = await nuevaLista('Otra');
-      await agregar(lista, form('Plátano'));
+    test('RN-20 y RN-23 · usa el nombre y la categoría del catálogo', () async {
+      await enCatalogo('Plátano', categoria: Categoria.frutasYVerduras);
       final id = await importar(recibida(['platano']));
-      expect((await items(id)).single.nombre, 'Plátano');
+      final item = (await items(id)).single;
+      expect(item.nombre, 'Plátano');
+      expect(item.categoria, Categoria.frutasYVerduras);
     });
+
+    test(
+      'RN-65 · crea en el catálogo los que no existen y los cuenta',
+      () async {
+        await enCatalogo('Pan');
+        final r = await casos.importarLista(
+          recibida(['Pan', 'Leche', 'Café', 'leche']),
+          esPro: false,
+        );
+        final valor = (r as Exito<ResultadoImportar>).valor;
+        expect(valor.productosNuevos, 2);
+        expect(await bd.select(bd.productos).get(), hasLength(3));
+        expect(
+          CasosListas.avisoProductosNuevos(2),
+          'Se agregaron 2 productos nuevos a tu catálogo. Ponles precio para '
+          'compararlos',
+        );
+      },
+    );
 
     test('RN-11 · nombre repetido lleva sufijo y cabe en 40', () async {
       final largo = 'L' * 40;
@@ -510,7 +576,10 @@ void main() {
       expect(opciones.paraCombinar.map((l) => l.nombre), ['A', 'B', 'C']);
       expect((await casos.opcionesImportar(esPro: true)).ofrecerNueva, isTrue);
       final nueva = await casos.importarLista(recibida(['Pan']), esPro: false);
-      expect((nueva as Fallo<int>).mensaje, CasosListas.avisoLimiteImportar);
+      expect(
+        (nueva as Fallo<ResultadoImportar>).mensaje,
+        CasosListas.avisoLimiteImportar,
+      );
       expect(await repo.contarListasActivas(), 3);
     });
   });
@@ -533,7 +602,7 @@ void main() {
         // Al cambiar la unidad, el precio ya es compatible y el aviso se va.
         final r = await casos.editarProducto(
           leche.id,
-          form('Leche', unidad: Unidad.unidad),
+          form('Leche', unidad: Unidad.unidad).formulario,
         );
         expect(r, isA<Exito<void>>());
         final cambiada = (await items(lista)).single;

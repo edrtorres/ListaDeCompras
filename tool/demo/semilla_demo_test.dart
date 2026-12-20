@@ -66,6 +66,7 @@ void main() {
       ('Detergente', Categoria.limpieza, Unidad.kg, '85', '92'),
       ('Cloro', Categoria.limpieza, Unidad.litro, '30', '28'),
     ];
+    final ids = <String, int>{};
     for (final (nombre, categoria, unidad, a, b) in productos) {
       final id = _ok(
         await catalogo.crearProducto(
@@ -74,6 +75,7 @@ void main() {
           unidad: unidad,
         ),
       );
+      ids[nombre] = id;
       for (final (tienda, monto) in [(ahorro, a), (central, b)]) {
         _ok(
           await catalogo.guardarPrecio(
@@ -87,21 +89,18 @@ void main() {
       }
     }
 
+    // RN-29: los productos se eligen del catálogo; la categoría es la suya.
     Future<void> agregar(
       int lista,
       String nombre,
       String cantidad,
       Unidad unidad,
-      Categoria categoria,
+      Categoria _,
     ) async => _ok(
       await listas.agregarProducto(
         lista,
-        FormularioProducto(
-          nombre: nombre,
-          cantidad: cantidad,
-          unidad: unidad,
-          categoria: categoria,
-        ),
+        ids[nombre]!,
+        FormularioProducto(cantidad: cantidad, unidad: unidad),
       ),
     );
 

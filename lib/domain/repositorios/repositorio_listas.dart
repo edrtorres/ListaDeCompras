@@ -78,6 +78,7 @@ abstract interface class RepositorioListas {
   Future<void> borrarItem(int id);
 
   // ---- Catálogo ----
+  Future<Producto?> producto(int id);
   Future<Producto?> productoPorNombreNormalizado(String nombreNormalizado);
   Future<int> crearProducto({
     required String nombre,

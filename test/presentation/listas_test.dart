@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listadecompras/data/base_datos/base_datos.dart';
 import 'package:listadecompras/data/repositorios/repositorio_listas_drift.dart';
 import 'package:listadecompras/domain/casos_de_uso/casos_listas.dart';
+import 'package:listadecompras/domain/comun/resultado.dart';
+import 'package:listadecompras/domain/valores/categoria.dart';
+import 'package:listadecompras/domain/valores/unidad.dart';
 import 'package:listadecompras/presentation/inicio/pantalla_inicio.dart';
 import 'package:listadecompras/presentation/listas/pantalla_lista.dart';
 import 'package:listadecompras/presentation/listas/pantalla_producto.dart';
@@ -34,17 +38,44 @@ void main() {
     await cerrar(tester, bd);
   });
 
-  testWidgets('RN-25 y RN-26 · agregar un producto sin precio de tienda', (
+  /// Crea una lista y, si se da, un producto en el catálogo.
+  Future<int> preparar(
+    WidgetTester tester,
+    BaseDatos bd, {
+    String? producto,
+    Categoria categoria = Categoria.otros,
+    Unidad unidad = Unidad.unidad,
+  }) async {
+    final repo = RepositorioListasDrift(bd);
+    final casos = CasosListas(repo);
+    late int lista;
+    await tester.runAsync(() async {
+      lista =
+          (await casos.crearLista('Súper', esPro: false) as Exito<int>).valor;
+      if (producto != null) {
+        await repo.crearProducto(
+          nombre: producto,
+          nombreNormalizado: producto.toLowerCase(),
+          categoria: categoria,
+          unidadDefecto: unidad,
+          creadoEn: DateTime(2026, 12, 20),
+        );
+      }
+    });
+    return lista;
+  }
+
+  testWidgets('RN-29, RN-25 y RN-26 · agregar un producto del catálogo', (
     tester,
   ) async {
     final bd = baseEnMemoria();
-    final casos = CasosListas(RepositorioListasDrift(bd));
-    late int lista;
-    await tester.runAsync(() async {
-      lista = switch (await casos.crearLista('Súper', esPro: false)) {
-        final r => (r as dynamic).valor as int,
-      };
-    });
+    final lista = await preparar(
+      tester,
+      bd,
+      producto: 'Leche',
+      categoria: Categoria.lacteosYHuevos,
+      unidad: Unidad.litro,
+    );
     await tester.pumpWidget(
       pantallaDePrueba(bd, PantallaLista(listaId: lista)),
     );
@@ -53,19 +84,21 @@ void main() {
     await tester.tap(find.text('Agregar producto'));
     await tester.pumpAndSettle();
     expect(find.byType(PantallaProducto), findsOneWidget);
+    // No hay campo para escribir un producto nuevo ni para la categoría.
+    expect(find.text('Categoría'), findsNothing);
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Ej.: Leche'),
-      'Leche',
+      find.widgetWithText(TextField, 'Buscar en el catálogo'),
+      'LECH',
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leche'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lácteos y huevos'), findsOneWidget);
+
     await tester.tap(find.text('galón'));
     await tester.tap(find.byTooltip('Más'));
     await tester.pump();
-    expect(find.textContaining('Precio de 1'), findsNothing);
-    await tester.ensureVisible(find.text('Lácteos y huevos'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lácteos y huevos'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Agregar a la lista'));
     await tester.pumpAndSettle();
 
@@ -84,12 +117,52 @@ void main() {
   });
 
   testWidgets(
+    'RN-29 · si no está en el catálogo, se crea allí y queda elegido',
+    (tester) async {
+      final bd = baseEnMemoria();
+      final lista = await preparar(tester, bd);
+      await tester.pumpWidget(
+        pantallaDePrueba(bd, PantallaProducto(listaId: lista)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Buscar en el catálogo'),
+        'Pan dulce',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(CasosListas.avisoNoEnCatalogo), findsOneWidget);
+      expect(find.text('Agregar a la lista'), findsNothing);
+
+      await tester.tap(find.text('Crear en el catálogo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nuevo producto'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(TextField, 'Pan dulce'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Crear'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pan dulce'), findsOneWidget);
+      expect(find.text('Agregar a la lista'), findsOneWidget);
+      await cerrar(tester, bd);
+    },
+  );
+
+  testWidgets(
     'RN-21 · al pasar de lb con decimales a unidad se pide de nuevo',
     (tester) async {
       final bd = baseEnMemoria();
+      final lista = await preparar(tester, bd, producto: 'Tomate');
       await tester.pumpWidget(
-        pantallaDePrueba(bd, const PantallaProducto(listaId: 1)),
+        pantallaDePrueba(bd, PantallaProducto(listaId: lista)),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tomate'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('lb'));
       await tester.pump();

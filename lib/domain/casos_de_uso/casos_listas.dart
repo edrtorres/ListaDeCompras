@@ -15,28 +15,27 @@ import '../valores/dinero.dart';
 import '../valores/nombre.dart';
 import '../valores/unidad.dart';
 
-/// Lo que el usuario escribió en la pantalla de agregar o editar un producto.
-/// Llega como texto: el dominio lo valida (RN-03).
+/// Lo que el usuario escribió al agregar o editar un producto de una lista.
+/// El producto se elige del catálogo (RN-29); la cantidad llega como texto y
+/// el dominio la valida (RN-03, RN-21).
 final class FormularioProducto {
-  const FormularioProducto({
-    required this.nombre,
-    required this.cantidad,
-    required this.unidad,
-    required this.categoria,
-  });
+  const FormularioProducto({required this.cantidad, required this.unidad});
 
-  final String nombre;
   final String cantidad;
   final Unidad unidad;
-  final Categoria categoria;
 }
 
-/// Unidad y categoría sugeridas para un producto (RN-22, RN-23).
-final class ValoresPorDefecto {
-  const ValoresPorDefecto(this.unidad, this.categoria);
+/// Resultado de importar un archivo (RN-65).
+final class ResultadoImportar {
+  const ResultadoImportar({
+    required this.listaId,
+    required this.productosNuevos,
+  });
 
-  final Unidad unidad;
-  final Categoria categoria;
+  final int listaId;
+
+  /// Productos del archivo que no estaban en el catálogo y se crearon.
+  final int productosNuevos;
 }
 
 /// Lo que se ofrece al recibir un archivo (RN-12, RN-65).
@@ -166,17 +165,20 @@ final class CasosListas {
 
   // ─────────────────────── Productos de una lista ───────────────────────
 
-  /// RN-22 y RN-23: si el nombre ya está en el catálogo, su última unidad
-  /// usada y su categoría. Null si es un producto nuevo.
-  Future<ValoresPorDefecto?> valoresPorDefecto(String nombre) async {
-    final normalizado = Nombre.normalizar(nombre);
-    if (normalizado.isEmpty) return null;
-    final producto = await _repo.productoPorNombreNormalizado(normalizado);
-    if (producto == null) return null;
-    final unidad =
-        await _repo.ultimaUnidadUsada(producto.id) ?? producto.unidadDefecto;
-    return ValoresPorDefecto(unidad, producto.categoria);
-  }
+  /// RN-65: aviso después de importar si se crearon productos.
+  static String avisoProductosNuevos(int n) => n == 1
+      ? 'Se agregó 1 producto nuevo a tu catálogo. Ponle precio para '
+            'compararlo'
+      : 'Se agregaron $n productos nuevos a tu catálogo. Ponles precio para '
+            'compararlos';
+
+  /// RN-29: mensaje cuando el producto buscado no está en el catálogo.
+  static const avisoNoEnCatalogo = 'Ese producto no está en el catálogo';
+
+  /// RN-22 y RN-29: unidad por defecto al agregar [producto] a una lista: la
+  /// última usada con ese producto o, si no hay, la del catálogo.
+  Future<Unidad> unidadPorDefecto(Producto producto) async =>
+      await _repo.ultimaUnidadUsada(producto.id) ?? producto.unidadDefecto;
 
   /// RN-27: "Compras frecuentes" para la lista [listaId].
   Future<List<Producto>> sugerencias(int listaId) async {
@@ -188,34 +190,30 @@ final class CasosListas {
     return Sugerencias.frecuentes(usos, enLaLista: enLaLista);
   }
 
-  /// Agrega un producto a una lista (RN-20 a RN-25, RN-28).
+  /// Agrega a una lista un producto del catálogo (RN-21 a RN-25, RN-28,
+  /// RN-29). En una lista no se crean productos.
   ///
-  /// - Reutiliza el producto del catálogo con el mismo nombre normalizado,
-  ///   o lo crea (RN-20).
+  /// - Nombre y categoría son los del catálogo (RN-20, RN-23).
   /// - Si ya está en la lista con la misma unidad, suma la cantidad y la fila
   ///   conserva su orden; con otra unidad, va en fila aparte (RN-24).
   /// - El costo estimado se deriva de precios actuales de tiendas (RN-25).
   Future<Resultado<void>> agregarProducto(
     int listaId,
+    int productoId,
     FormularioProducto formulario,
   ) async {
     final validado = _validar(formulario);
-    if (validado is Fallo<_Validado>) return Fallo(validado.mensaje);
-    final datos = (validado as Exito<_Validado>).valor;
+    if (validado is Fallo<Cantidad>) return Fallo(validado.mensaje);
+    final cantidad = (validado as Exito<Cantidad>).valor;
 
     return _atomico(() async {
       final lista = await _repo.lista(listaId);
       if (lista == null || lista.archivada) {
         throw const _Cancelar(_listaInactiva);
       }
+      final producto = await _repo.producto(productoId);
+      if (producto == null) throw const _Cancelar(avisoNoEnCatalogo);
       final ahora = _ahora();
-      // RN-20: se reutiliza el producto del catálogo, con su nombre.
-      final (:productoId, :nombre) = await _productoDelCatalogo(
-        datos.nombre,
-        categoria: formulario.categoria,
-        unidad: formulario.unidad,
-        ahora: ahora,
-      );
 
       final items = await _repo.itemsDeLista(listaId);
       final existente = items
@@ -227,7 +225,7 @@ final class CasosListas {
       if (existente != null) {
         await _repo.actualizarItem(
           existente.id,
-          CambiosItem(cantidad: _sumar(existente.cantidad, datos.cantidad)),
+          CambiosItem(cantidad: _sumar(existente.cantidad, cantidad)),
         );
         return;
       }
@@ -236,10 +234,10 @@ final class CasosListas {
         NuevoItem(
           listaId: listaId,
           productoId: productoId,
-          nombre: nombre,
-          cantidad: datos.cantidad,
+          nombre: producto.nombre,
+          cantidad: cantidad,
           unidad: formulario.unidad,
-          categoria: formulario.categoria,
+          categoria: producto.categoria,
           orden: OrdenLista.siguiente(items),
           agregadoEn: ahora,
         ),
@@ -247,7 +245,8 @@ final class CasosListas {
     });
   }
 
-  /// Cambia cantidad, unidad, categoría o precio de un producto de la lista.
+  /// Cambia la cantidad o la unidad de un producto de la lista. La categoría
+  /// se cambia en el catálogo (RN-23, RN-38).
   ///
   /// Si queda con la misma unidad que otra fila del mismo producto, las dos
   /// se juntan en esa fila (RN-24). Los costos se derivan de precios de tienda.
@@ -256,8 +255,8 @@ final class CasosListas {
     FormularioProducto formulario,
   ) async {
     final validado = _validar(formulario);
-    if (validado is Fallo<_Validado>) return Fallo(validado.mensaje);
-    final datos = (validado as Exito<_Validado>).valor;
+    if (validado is Fallo<Cantidad>) return Fallo(validado.mensaje);
+    final cantidad = (validado as Exito<Cantidad>).valor;
 
     return _atomico(() async {
       final item = await _repo.item(itemId);
@@ -280,10 +279,7 @@ final class CasosListas {
       if (otra != null) {
         await _repo.actualizarItem(
           otra.id,
-          CambiosItem(
-            cantidad: _sumar(otra.cantidad, datos.cantidad),
-            categoria: formulario.categoria,
-          ),
+          CambiosItem(cantidad: _sumar(otra.cantidad, cantidad)),
         );
         await _repo.borrarItem(item.id);
         return;
@@ -291,11 +287,7 @@ final class CasosListas {
 
       await _repo.actualizarItem(
         item.id,
-        CambiosItem(
-          cantidad: datos.cantidad,
-          unidad: formulario.unidad,
-          categoria: formulario.categoria,
-        ),
+        CambiosItem(cantidad: cantidad, unidad: formulario.unidad),
       );
     });
   }
@@ -355,7 +347,8 @@ final class CasosListas {
 
   /// RN-65 a RN-67: importa la lista como lista nueva o combinada con
   /// [combinarListaId]. Todo o nada: si algo falla, no queda nada a medias.
-  Future<Resultado<int>> importarLista(
+  /// Los productos que no están en el catálogo se crean en él (RN-65).
+  Future<Resultado<ResultadoImportar>> importarLista(
     ListaCompartida recibida, {
     int? combinarListaId,
     required bool esPro,
@@ -379,15 +372,20 @@ final class CasosListas {
           ahora,
         );
       }
-      await _agregarProductosImportados(destino, recibida, ahora);
-      return destino;
+      final nuevos = await _agregarProductosImportados(
+        destino,
+        recibida,
+        ahora,
+      );
+      return ResultadoImportar(listaId: destino, productosNuevos: nuevos);
     });
   }
 
   /// RN-65, RN-66 y RN-28: agrega los productos en el orden del archivo;
   /// el mismo producto con la misma unidad suma cantidades (RN-24), también
-  /// si se repite dentro del mismo archivo.
-  Future<void> _agregarProductosImportados(
+  /// si se repite dentro del mismo archivo. Devuelve cuántos productos se
+  /// crearon en el catálogo (RN-65).
+  Future<int> _agregarProductosImportados(
     int listaId,
     ListaCompartida recibida,
     DateTime ahora,
@@ -399,14 +397,21 @@ final class CasosListas {
           (item.productoId!, item.unidad): (item.id, item.cantidad),
     };
     var orden = OrdenLista.siguiente(existentes);
+    var nuevos = 0;
 
     for (final producto in recibida.productos) {
-      final (:productoId, :nombre) = await _productoDelCatalogo(
+      final (
+        :productoId,
+        :nombre,
+        :categoria,
+        :creado,
+      ) = await _productoDelCatalogo(
         producto.nombre,
         categoria: producto.categoria,
         unidad: producto.unidad,
         ahora: ahora,
       );
+      if (creado) nuevos++;
       final cantidad = Cantidad(producto.cantidadMilesimas);
       final clave = (productoId, producto.unidad);
       final fila = filas[clave];
@@ -423,13 +428,14 @@ final class CasosListas {
           nombre: nombre,
           cantidad: cantidad,
           unidad: producto.unidad,
-          categoria: producto.categoria,
+          categoria: categoria,
           orden: orden++,
           agregadoEn: ahora,
         ),
       );
       filas[clave] = (id, cantidad);
     }
+    return nuevos;
   }
 
   /// RN-11: nombre de la lista nueva al importar. Si el nombre ya existe se
@@ -453,9 +459,11 @@ final class CasosListas {
     return nombre;
   }
 
-  /// RN-20: el producto del catálogo con ese nombre normalizado (y su
-  /// nombre guardado), o uno nuevo con la categoría y unidad dadas.
-  Future<({int productoId, String nombre})> _productoDelCatalogo(
+  /// RN-20, RN-23 y RN-65: el producto del catálogo con ese nombre
+  /// normalizado (con su nombre y categoría guardados), o uno nuevo con la
+  /// categoría y unidad del archivo. Solo se usa al importar.
+  Future<({int productoId, String nombre, Categoria categoria, bool creado})>
+  _productoDelCatalogo(
     String nombre, {
     required Categoria categoria,
     required Unidad unidad,
@@ -464,7 +472,12 @@ final class CasosListas {
     final normalizado = Nombre.normalizar(nombre);
     final existente = await _repo.productoPorNombreNormalizado(normalizado);
     if (existente != null) {
-      return (productoId: existente.id, nombre: existente.nombre);
+      return (
+        productoId: existente.id,
+        nombre: existente.nombre,
+        categoria: existente.categoria,
+        creado: false,
+      );
     }
     final id = await _repo.crearProducto(
       nombre: nombre,
@@ -473,7 +486,7 @@ final class CasosListas {
       unidadDefecto: unidad,
       creadoEn: ahora,
     );
-    return (productoId: id, nombre: nombre);
+    return (productoId: id, nombre: nombre, categoria: categoria, creado: true);
   }
 
   /// RN-28: el usuario arrastró un producto dentro de [grupo].
@@ -500,26 +513,9 @@ final class CasosListas {
     Fallo(:final mensaje) => throw _Cancelar(mensaje),
   };
 
-  /// RN-20, RN-21 y RN-32.
-  static Resultado<_Validado> _validar(FormularioProducto f) {
-    final nombre = Nombre.validarProducto(f.nombre);
-    if (nombre is Fallo<String>) return Fallo(nombre.mensaje);
-    final cantidad = Cantidad.desdeTexto(f.cantidad, f.unidad);
-    if (cantidad is Fallo<Cantidad>) return Fallo(cantidad.mensaje);
-    return Exito(
-      _Validado(
-        (nombre as Exito<String>).valor,
-        (cantidad as Exito<Cantidad>).valor,
-      ),
-    );
-  }
-}
-
-final class _Validado {
-  const _Validado(this.nombre, this.cantidad);
-
-  final String nombre;
-  final Cantidad cantidad;
+  /// RN-21 y RN-22.
+  static Resultado<Cantidad> _validar(FormularioProducto f) =>
+      Cantidad.desdeTexto(f.cantidad, f.unidad);
 }
 
 /// Cancela la transacción de un caso de uso y la deshace completa; su

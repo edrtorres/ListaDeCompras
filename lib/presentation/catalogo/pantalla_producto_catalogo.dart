@@ -14,8 +14,10 @@ import '../../domain/valores/unidad.dart';
 import '../comun/dialogos.dart';
 import '../comun/fondo_app.dart';
 import '../comun/tarjeta.dart';
+import 'dialogo_producto_catalogo.dart';
 
-/// RN-31 a RN-36: precios vigentes de un producto por tienda.
+/// RN-31 a RN-38: precios vigentes de un producto por tienda; desde aquí
+/// también se edita (RN-38) o se borra (RN-37) el producto.
 class PantallaProductoCatalogo extends ConsumerStatefulWidget {
   const PantallaProductoCatalogo({required this.productoId, super.key});
 
@@ -45,6 +47,15 @@ class _PantallaProductoCatalogoState
 
   Future<void> _recargar() async {
     setState(_cargar);
+  }
+
+  /// RN-38: editar nombre, categoría y unidad por defecto.
+  Future<void> _editarProducto(Producto producto) async {
+    final guardado = await editarProductoDelCatalogo(context, producto);
+    if (guardado && mounted) {
+      await _recargar();
+      if (mounted) mostrarAviso(context, 'Producto actualizado');
+    }
   }
 
   /// RN-37: primero revisa si está en listas activas; si no, pide
@@ -149,11 +160,15 @@ class _PantallaProductoCatalogoState
                 return PopupMenuButton<String>(
                   tooltip: 'Opciones',
                   onSelected: (opcion) {
-                    if (opcion == 'borrar' && producto != null) {
-                      _borrarProducto(producto);
-                    }
+                    if (producto == null) return;
+                    if (opcion == 'editar') _editarProducto(producto);
+                    if (opcion == 'borrar') _borrarProducto(producto);
                   },
                   itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'editar',
+                      child: Text('Editar producto'),
+                    ),
                     PopupMenuItem(
                       value: 'borrar',
                       child: Text('Borrar producto'),

@@ -26,6 +26,7 @@ final class CasosCatalogo {
 
   Stream<List<Producto>> observarProductos() => _repo.observarProductos();
   Stream<List<Tienda>> observarTiendas() => _repo.observarTiendas();
+  Future<Producto?> producto(int id) => _repo.producto(id);
 
   Future<Resultado<int>> crearProducto({
     required String nombre,
@@ -48,6 +49,35 @@ final class CasosCatalogo {
       creadoEn: _ahora(),
     );
     return Exito(id);
+  }
+
+  /// RN-38: edita nombre (RN-20), categoría (RN-23) y unidad por defecto
+  /// (RN-22). El nombre y la categoría cambian también en las listas activas.
+  Future<Resultado<void>> editarProducto({
+    required int id,
+    required String nombre,
+    required Categoria categoria,
+    required Unidad unidad,
+  }) async {
+    final valido = Nombre.validarProducto(nombre);
+    if (valido is Fallo<String>) return Fallo(valido.mensaje);
+    final limpio = (valido as Exito<String>).valor;
+    final normalizado = Nombre.normalizar(limpio);
+    final existente = await _repo.productoPorNombreNormalizado(normalizado);
+    if (existente != null && existente.id != id) {
+      return Fallo('Ya existe el producto ${existente.nombre}');
+    }
+    if (await _repo.producto(id) == null) {
+      return const Fallo('Este producto ya no está en el catálogo');
+    }
+    await _repo.actualizarProducto(
+      id: id,
+      nombre: limpio,
+      nombreNormalizado: normalizado,
+      categoria: categoria,
+      unidadDefecto: unidad,
+    );
+    return const Exito(null);
   }
 
   Future<Resultado<void>> cambiarUnidadDefecto(
@@ -79,6 +109,21 @@ final class CasosCatalogo {
     }
     final id = await _repo.crearTienda(limpio, normalizado, _ahora());
     return Exito(id);
+  }
+
+  /// RN-30: cambia el nombre de una tienda, con la misma validación que al
+  /// crearla.
+  Future<Resultado<void>> renombrarTienda(int id, String nombre) async {
+    final valido = Nombre.validarTienda(nombre);
+    if (valido is Fallo<String>) return Fallo(valido.mensaje);
+    final limpio = (valido as Exito<String>).valor;
+    final normalizado = Nombre.normalizar(limpio);
+    final existente = await _repo.tiendaPorNombreNormalizado(normalizado);
+    if (existente != null && existente.id != id) {
+      return const Fallo('Ya existe una tienda con ese nombre');
+    }
+    await _repo.renombrarTienda(id, limpio, normalizado);
+    return const Exito(null);
   }
 
   /// RN-30: borrar una tienda elimina sus precios vigentes e historial.

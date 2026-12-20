@@ -69,6 +69,37 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
       );
 
   @override
+  Future<void> actualizarProducto({
+    required int id,
+    required String nombre,
+    required String nombreNormalizado,
+    required Categoria categoria,
+    required Unidad unidadDefecto,
+  }) => _bd.transaction(() async {
+    await (_bd.update(_bd.productos)..where((p) => p.id.equals(id))).write(
+      ProductosCompanion(
+        nombre: Value(nombre),
+        nombreNormalizado: Value(nombreNormalizado),
+        categoria: Value(categoria),
+        unidadDefecto: Value(unidadDefecto),
+      ),
+    );
+    // RN-38: solo las listas activas; las archivadas conservan su copia.
+    final activas = _bd.selectOnly(_bd.listas)
+      ..addColumns([_bd.listas.id])
+      ..where(_bd.listas.archivada.equals(false));
+    await (_bd.update(
+          _bd.itemsLista,
+        )..where((i) => i.productoId.equals(id) & i.listaId.isInQuery(activas)))
+        .write(
+          ItemsListaCompanion(
+            nombreProducto: Value(nombre),
+            categoria: Value(categoria),
+          ),
+        );
+  });
+
+  @override
   Stream<List<Tienda>> observarTiendas() {
     final consulta = _bd.select(_bd.tiendas)
       ..orderBy([
@@ -123,6 +154,18 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
   @override
   Future<void> borrarTienda(int id) =>
       (_bd.delete(_bd.tiendas)..where((t) => t.id.equals(id))).go();
+
+  @override
+  Future<void> renombrarTienda(
+    int id,
+    String nombre,
+    String nombreNormalizado,
+  ) => (_bd.update(_bd.tiendas)..where((t) => t.id.equals(id))).write(
+    TiendasCompanion(
+      nombre: Value(nombre),
+      nombreNormalizado: Value(nombreNormalizado),
+    ),
+  );
 
   @override
   Future<void> ponerTiendaActiva(int id, bool activa) =>
