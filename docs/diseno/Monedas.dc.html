@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Moneda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+@media (prefers-reduced-motion: no-preference){
+@keyframes fx-rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes fx-down{from{opacity:0;transform:translateY(-12px)}}
+@keyframes fx-zoom{from{opacity:0;transform:scale(.94) translateY(10px)}}
+@keyframes fx-pop{0%{transform:scale(.3)}60%{transform:scale(1.25)}}
+@keyframes fx-fill{from{width:0}}
+@keyframes fx-glow{50%{box-shadow:0 0 0 6px rgba(181,224,74,.16),0 10px 30px rgba(150,230,80,.5)}}
+@keyframes fx-orb{50%{transform:translate(-16px,20px) rotate(8deg)}}
+@keyframes fx-twinkle{50%{opacity:.25}}
+.fx-head{animation:fx-down .5s ease-out both}
+.fx-hero{animation:fx-zoom .6s cubic-bezier(.2,1.2,.4,1) .1s both}
+.fx-list>*{animation:fx-rise .5s cubic-bezier(.2,.9,.3,1) .2s both}
+.fx-list>*:nth-child(2){animation-delay:.26s}.fx-list>*:nth-child(3){animation-delay:.32s}.fx-list>*:nth-child(4){animation-delay:.38s}.fx-list>*:nth-child(5){animation-delay:.44s}.fx-list>*:nth-child(6){animation-delay:.5s}.fx-list>*:nth-child(7){animation-delay:.56s}.fx-list>*:nth-child(n+8){animation-delay:.62s}
+.fx-bar{animation:fx-fill 1.1s cubic-bezier(.3,0,.2,1) .4s both}
+.fx-cta{animation:fx-rise .5s ease-out .35s both, fx-glow 2.8s ease-in-out 1.4s infinite}
+.fx-check{animation:fx-pop .35s cubic-bezier(.2,1.5,.4,1)}
+.fx-orb{animation:fx-orb 10s ease-in-out infinite}
+.fx-star{animation:fx-twinkle 2.6s ease-in-out infinite}
+a,button{transition:transform .15s ease, background-color .2s ease, box-shadow .2s ease}
+a:active,button:active{transform:scale(.97)}
+}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: radial-gradient(130% 75% at 50% 0%, #1E6A41 0%, #134A2E 48%, #0A2D1B 100%); isolation: isolate; font-family: Inter, sans-serif; color: #F2F8F3; display: flex; flex-direction: column; position: relative">
+  <svg class="fx-orb" aria-hidden="true" width="380" height="380" viewBox="0 0 380 380" style="position: absolute; right: -150px; top: -130px; z-index: -1; pointer-events: none"><circle cx="190" cy="190" r="100" fill="none" stroke="#4C9A6A" stroke-opacity=".35" stroke-width="1.5"></circle><circle cx="190" cy="190" r="150" fill="none" stroke="#4C9A6A" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="4 8"></circle><circle cx="190" cy="190" r="186" fill="none" stroke="#4C9A6A" stroke-opacity=".22" stroke-width="1.5"></circle></svg>
+  <svg class="fx-star" aria-hidden="true" width="18" height="18" viewBox="-9 -9 18 18" style="position: absolute; right: 96px; top: 30px; z-index: -1; pointer-events: none"><path d="M0 -8Q0 0 8 0Q0 0 0 8Q0 0 -8 0Q0 0 0 -8z" fill="#B9E86A"></path></svg>
+
+  <div class="fx-head" style="padding: 52px 12px 0; display: flex; align-items: center; gap: 4px">
+    <a href="Main.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2F8F3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Moneda</h1>
+  </div>
+
+  <div class="fx-list" style="padding: 12px 20px 0">
+    <p style="margin: 0 0 12px; font-size: 15px; color: #A9C7B3">Elige la moneda en la que anotas tus precios. Todos los montos de la app se muestran con su símbolo.</p>
+    <div style="background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); border-radius: 16px; padding: 0 14px">
+      <sc-for list="{{currencies}}" as="c" hint-placeholder-count="5">
+        <button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; border: none; border-bottom: {{c.border}}; background: transparent; padding: 0; text-align: left; font-family: Inter, sans-serif; color: #F2F8F3">
+          <span style="width: 44px; height: 34px; border-radius: 8px; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex: none">{{c.symbol}}</span>
+          <span style="flex: 1">
+            <span style="display: block; font-size: 16px; font-weight: 500">{{c.name}}</span>
+            <span style="display: block; font-size: 13px; color: #A9C7B3">{{c.code}}</span>
+          </span>
+          <span style="width: 22px; height: 22px; border-radius: 11px; border: {{c.ring}}; box-sizing: border-box; flex: none"></span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="margin-top: 16px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); border-radius: 16px; padding: 14px 16px">
+      <p style="margin: 0; font-size: 13px; color: #A9C7B3">Así se verán tus precios</p>
+      <p style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">{{sample}}</p>
+    </div>
+
+    <div role="note" style="margin-top: 12px; background: rgba(246,193,119,.12); border: 1px solid rgba(246,193,119,.35); color: #F6C177; border-radius: 12px; padding: 12px 14px; font-size: 14px; display: flex; gap: 8px; align-items: flex-start">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6C177" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+      <span>Cambiar la moneda solo cambia el símbolo. Los precios que ya guardaste no se convierten.</span>
+    </div>
+
+    <a href="Creditos.dc.html" style="margin-top: 16px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); border-radius: 16px; padding: 0 16px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 500">
+      Acerca de y créditos
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9C7B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { main: 'HNL' };
+  }
+  renderVals() {
+    const list = [
+      { code: 'HNL', name: 'Lempira', symbol: 'L' },
+      { code: 'USD', name: 'Dólar estadounidense', symbol: 'US$' },
+      { code: 'GTQ', name: 'Quetzal', symbol: 'Q' },
+      { code: 'NIO', name: 'Córdoba', symbol: 'C$' },
+      { code: 'CRC', name: 'Colón costarricense', symbol: '₡' }
+    ];
+    const cur = list.find((c) => c.code === this.state.main);
+    return {
+      sample: cur.symbol + ' 1,250.00',
+      currencies: list.map((c, i) => {
+        const on = this.state.main === c.code;
+        return {
+          ...c,
+          pressed: on ? 'true' : 'false',
+          ring: on ? '7px solid #CFE97A' : '2px solid rgba(255,255,255,.4)',
+          border: i === list.length - 1 ? 'none' : '1px solid rgba(255,255,255,.1)',
+          pick: () => this.setState({ main: c.code })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

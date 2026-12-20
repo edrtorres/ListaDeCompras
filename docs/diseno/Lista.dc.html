@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lista abierta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+@media (prefers-reduced-motion: no-preference){
+@keyframes fx-rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes fx-down{from{opacity:0;transform:translateY(-12px)}}
+@keyframes fx-zoom{from{opacity:0;transform:scale(.94) translateY(10px)}}
+@keyframes fx-pop{0%{transform:scale(.3)}60%{transform:scale(1.25)}}
+@keyframes fx-fill{from{width:0}}
+@keyframes fx-glow{50%{box-shadow:0 0 0 6px rgba(181,224,74,.16),0 10px 30px rgba(150,230,80,.5)}}
+@keyframes fx-orb{50%{transform:translate(-16px,20px) rotate(8deg)}}
+@keyframes fx-twinkle{50%{opacity:.25}}
+.fx-head{animation:fx-down .5s ease-out both}
+.fx-hero{animation:fx-zoom .6s cubic-bezier(.2,1.2,.4,1) .1s both}
+.fx-list>*{animation:fx-rise .5s cubic-bezier(.2,.9,.3,1) .2s both}
+.fx-list>*:nth-child(2){animation-delay:.26s}.fx-list>*:nth-child(3){animation-delay:.32s}.fx-list>*:nth-child(4){animation-delay:.38s}.fx-list>*:nth-child(5){animation-delay:.44s}.fx-list>*:nth-child(6){animation-delay:.5s}.fx-list>*:nth-child(7){animation-delay:.56s}.fx-list>*:nth-child(n+8){animation-delay:.62s}
+.fx-bar{animation:fx-fill 1.1s cubic-bezier(.3,0,.2,1) .4s both}
+.fx-cta{animation:fx-rise .5s ease-out .35s both, fx-glow 2.8s ease-in-out 1.4s infinite}
+.fx-check{animation:fx-pop .35s cubic-bezier(.2,1.5,.4,1)}
+.fx-orb{animation:fx-orb 10s ease-in-out infinite}
+.fx-star{animation:fx-twinkle 2.6s ease-in-out infinite}
+a,button{transition:transform .15s ease, background-color .2s ease, box-shadow .2s ease}
+a:active,button:active{transform:scale(.97)}
+}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: radial-gradient(130% 75% at 50% 0%, #1E6A41 0%, #134A2E 48%, #0A2D1B 100%); isolation: isolate; font-family: Inter, sans-serif; color: #F2F8F3; display: flex; flex-direction: column; position: relative; overflow: hidden">
+  <svg class="fx-orb" aria-hidden="true" width="380" height="380" viewBox="0 0 380 380" style="position: absolute; right: -150px; top: -130px; z-index: -1; pointer-events: none"><circle cx="190" cy="190" r="100" fill="none" stroke="#4C9A6A" stroke-opacity=".35" stroke-width="1.5"></circle><circle cx="190" cy="190" r="150" fill="none" stroke="#4C9A6A" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="4 8"></circle><circle cx="190" cy="190" r="186" fill="none" stroke="#4C9A6A" stroke-opacity=".22" stroke-width="1.5"></circle></svg>
+  <svg class="fx-star" aria-hidden="true" width="18" height="18" viewBox="-9 -9 18 18" style="position: absolute; right: 96px; top: 30px; z-index: -1; pointer-events: none"><path d="M0 -8Q0 0 8 0Q0 0 0 8Q0 0 -8 0Q0 0 0 -8z" fill="#B9E86A"></path></svg>
+
+  <div class="fx-head" style="padding: 52px 12px 0; display: flex; justify-content: space-between; align-items: center">
+    <a href="Main.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2F8F3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="display: flex; gap: 8px">
+    <a href="Compra.dc.html" style="height: 40px; padding: 0 14px; border-radius: 20px; background: rgba(255,255,255,.12); border: 1px solid rgba(207,233,122,.5); box-sizing: border-box; display: flex; align-items: center; gap: 6px; font: 600 14px Inter, sans-serif; color: #FFFFFF">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle><path d="M2 3h3l2.7 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6"></path></svg>
+      Comprar
+    </a>
+    <button aria-label="Compartir" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; padding: 0">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F8F3" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"></path></svg>
+    </button>
+    </div>
+  </div>
+
+  <div style="padding: 8px 20px 0">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700">Súper de la semana</h1>
+    <div class="fx-hero" style="margin-top: 14px; background: linear-gradient(150deg, #1D6A40 0%, #0F3F26 100%); box-shadow: 0 14px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.12); color: #FFFFFF; border-radius: 18px; padding: 14px 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-size: 14px; color: #D7E8DC">{{doneLabel}}</span>
+        <span style="font-size: 14px; color: #D7E8DC">Total estimado</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 2px">
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">{{pctLabel}}</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">L 1,250.00</span>
+      </div>
+      <div style="margin-top: 10px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14)">
+        <div style="height: 6px; border-radius: 3px; background: linear-gradient(90deg, #5BD13A, #B5EC4F); box-shadow: 0 0 10px rgba(150,230,80,.55); width: {{pctLabel}}" class="fx-bar"></div>
+      </div>
+      <a href="Comparar.dc.html" style="margin-top: 12px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.1); color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B5EC4F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>
+        Ver dónde sale más barato
+      </a>
+    </div>
+  </div>
+
+  <div class="fx-list" style="flex: 1; overflow-y: auto; padding: 8px 20px 110px">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <p style="margin: 18px 0 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #A9C7B3">{{g.name}}</p>
+      <div style="background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); border-radius: 16px; padding: 0 14px">
+        <sc-for list="{{g.items}}" as="item" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: {{item.border}}">
+            <button onClick="{{item.toggle}}" aria-label="{{item.aria}}" style="width: 28px; height: 28px; flex: none; border-radius: 8px; border: {{item.boxBorder}}; background: {{item.boxBg}}; display: flex; align-items: center; justify-content: center; padding: 0">
+              <sc-if value="{{item.done}}" hint-placeholder-val="{{false}}">
+                <svg class="fx-check" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#123D27" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+              </sc-if>
+            </button>
+            <div style="flex: 1; min-width: 0">
+              <p style="margin: 0; font-size: 16px; font-weight: 500; color: {{item.color}}; text-decoration: {{item.deco}}">{{item.name}}</p>
+              <p style="margin: 2px 0 0; font-size: 13px; color: #A9C7B3">{{item.qty}}</p>
+            </div>
+            <span style="font-size: 14px; font-weight: 500; color: {{item.color}}">{{item.price}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 30px; background: rgba(10,45,27,.82); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,.1)">
+    <a href="Agregar.dc.html" class="fx-cta" style="height: 54px; border-radius: 27px; background: linear-gradient(180deg, #D9F27E, #A9DB4A); color: #123D27; box-shadow: 0 8px 22px rgba(150,230,80,.35); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 16px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#123D27" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+      Agregar producto
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { done: { tomate: true, cebolla: true, leche: true, huevos: true, arroz: true, cafe: true, jabon: true, papel: true } };
+  }
+  renderVals() {
+    const data = [
+      { name: 'Frutas y verduras', items: [
+        { id: 'tomate', name: 'Tomate', qty: '2 lb', price: 'L 40.00' },
+        { id: 'cebolla', name: 'Cebolla', qty: '1 lb', price: 'L 25.00' },
+        { id: 'aguacate', name: 'Aguacate', qty: '3 unidades', price: 'L 60.00' },
+        { id: 'platano', name: 'Plátano', qty: '6 unidades', price: 'L 45.00' }
+      ]},
+      { name: 'Lácteos y huevos', items: [
+        { id: 'leche', name: 'Leche', qty: '1 galón', price: 'L 110.00' },
+        { id: 'quesillo', name: 'Quesillo', qty: '1 lb', price: 'L 95.00' },
+        { id: 'huevos', name: 'Huevos', qty: '1 cartón', price: 'L 120.00' }
+      ]},
+      { name: 'Granos y despensa', items: [
+        { id: 'frijoles', name: 'Frijoles rojos', qty: '5 lb', price: 'L 150.00' },
+        { id: 'arroz', name: 'Arroz', qty: '5 lb', price: 'L 115.00' },
+        { id: 'cafe', name: 'Café', qty: '1 bolsa', price: 'L 90.00' },
+        { id: 'tortillas', name: 'Tortillas', qty: '2 paquetes', price: 'L 60.00' }
+      ]},
+      { name: 'Limpieza', items: [
+        { id: 'jabon', name: 'Jabón de lavar', qty: '1 barra', price: 'L 35.00' },
+        { id: 'papel', name: 'Papel higiénico', qty: '1 paquete', price: 'L 230.00' },
+        { id: 'cloro', name: 'Cloro', qty: '1 litro', price: 'L 75.00' }
+      ]}
+    ];
+    const done = this.state.done;
+    let total = 0, count = 0;
+    const groups = data.map((g) => ({
+      name: g.name,
+      items: g.items.map((it, i) => {
+        const d = !!done[it.id];
+        total++; if (d) count++;
+        return {
+          ...it,
+          done: d,
+          aria: (d ? 'Desmarcar ' : 'Marcar ') + it.name,
+          boxBg: d ? '#B5E04A' : 'transparent',
+          boxBorder: d ? '2px solid #B5E04A' : '2px solid rgba(255,255,255,.4)',
+          color: d ? '#94B8A1' : '#F2F8F3',
+          deco: d ? 'line-through' : 'none',
+          border: i === g.items.length - 1 ? 'none' : '1px solid rgba(255,255,255,.1)',
+          toggle: () => this.setState({ done: { ...this.state.done, [it.id]: !this.state.done[it.id] } })
+        };
+      })
+    }));
+    return {
+      groups,
+      doneLabel: count + ' de ' + total + ' en el carrito',
+      pctLabel: Math.round((count / total) * 100) + '%'
+    };
+  }
+}
+</script>
+</body>
+</html>

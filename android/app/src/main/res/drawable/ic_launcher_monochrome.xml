@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capa monocromática para íconos temáticos (Android 13+). Solo cuenta la transparencia,
+     así que el check se recorta de la bolsa con evenOdd. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M44,44v-4a10,10 0,0 1,20 0v4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:fillType="evenOdd"
+        android:pathData="M33,44h42l-3.2,31.6a4.4,4.4 0,0 1,-4.4 4H40.6a4.4,4.4 0,0 1,-4.4 -4z M42.73,63.27 L51,71.54 L65.27,57.27 L61.73,53.73 L51,64.46 L46.27,59.73 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

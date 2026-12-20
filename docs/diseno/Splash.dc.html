@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Splash 3D oscuro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+@keyframes sp-pop{from{opacity:0;transform:scale(.4) rotate(var(--r,0deg))}}
+@keyframes sp-drop{from{opacity:0;transform:translateY(-60px) scale(.8)}}
+@keyframes sp-rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes sp-fill{from{width:0}}
+@keyframes sp-float{50%{transform:translateY(-6px) rotate(var(--r,0deg))}}
+.sp-icon{animation:sp-drop .7s cubic-bezier(.2,1.4,.4,1) both}
+.sp-chip{animation:sp-pop .5s cubic-bezier(.2,1.5,.4,1) both, sp-float 3s ease-in-out 1.2s infinite}
+.sp-d1{animation-delay:.5s,1.2s}.sp-d2{animation-delay:.65s,1.5s}.sp-d3{animation-delay:.8s,1.8s}.sp-d4{animation-delay:.95s,2.1s}.sp-d5{animation-delay:1.1s,1.4s}.sp-d6{animation-delay:1.25s,1.7s}
+.sp-text{animation:sp-rise .6s ease-out .9s both}
+.sp-card{animation:sp-rise .6s ease-out 1.2s both}
+.sp-bar{animation:sp-fill 1.4s cubic-bezier(.3,0,.2,1) 1.5s both}
+@media (prefers-reduced-motion: reduce){.sp-icon,.sp-chip,.sp-text,.sp-card,.sp-bar{animation:none}}
+</style>
+</helmet>
+<a href="Main.dc.html" aria-label="Entrar a la app" style="display: block; width: 390px; height: 844px; box-sizing: border-box; background: radial-gradient(circle at 50% 38%, #2C7A4D 0%, #165534 45%, #0B3320 100%); font-family: Inter, sans-serif; position: relative; overflow: hidden">
+  <svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" style="position: absolute; inset: 0"><circle cx="195" cy="330" r="150" fill="none" stroke="#4C9A6A" stroke-opacity=".45" stroke-width="1.5"></circle><circle cx="195" cy="330" r="230" fill="none" stroke="#4C9A6A" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 8"></circle><circle cx="195" cy="330" r="310" fill="none" stroke="#4C9A6A" stroke-opacity=".45" stroke-width="1.5"></circle><path d="M220 211Q220 218 227 218Q220 218 220 225Q220 218 213 218Q220 218 220 211z" fill="#B9E86A"></path><path d="M82 294Q82 302 90 302Q82 302 82 310Q82 302 74 302Q82 302 82 294z" fill="#B9E86A"></path><path d="M97 320Q97 325 102 325Q97 325 97 330Q97 325 92 325Q97 325 97 320z" fill="#B9E86A"></path><path d="M294 373Q294 380 301 380Q294 380 294 387Q294 380 287 380Q294 380 294 373z" fill="#B9E86A"></path><circle cx="123" cy="166" r="3" fill="#9FD7A8" fill-opacity=".45"></circle><circle cx="347" cy="240" r="3" fill="#9FD7A8" fill-opacity=".45"></circle><circle cx="281" cy="450" r="2.5" fill="#9FD7A8" fill-opacity=".45"></circle><circle cx="155" cy="437" r="2.5" fill="#9FD7A8" fill-opacity=".45"></circle><circle cx="204" cy="231" r="2" fill="#9FD7A8" fill-opacity=".45"></circle></svg>
+  <div class="sp-icon" style="position: absolute; inset: 0"><svg role="img" aria-label="Bolsa de compras con verduras" width="200" height="200" viewBox="0 0 200 200" style="position: absolute; left: 95px; top: 228px; overflow: visible">
+<defs>
+<linearGradient id="bf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#D7E9DD"></stop></linearGradient>
+<linearGradient id="bs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9DFD0"></stop><stop offset="1" stop-color="#A9C9B4"></stop></linearGradient>
+<linearGradient id="bh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8E04A"></stop><stop offset="1" stop-color="#8CC63F"></stop></linearGradient>
+<radialGradient id="bt" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FF7A5C"></stop><stop offset="1" stop-color="#D2352A"></stop></radialGradient>
+<linearGradient id="bc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFA23A"></stop><stop offset="1" stop-color="#E9761C"></stop></linearGradient>
+<linearGradient id="bb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4F8F5"></stop><stop offset="1" stop-color="#CFE0D5"></stop></linearGradient>
+</defs>
+<ellipse cx="102" cy="178" rx="70" ry="9" fill="#06281A" opacity=".45"></ellipse>
+<path d="M42 70c-6-16-2-34 10-40 4 14 6 28 4 42z" fill="#3E9B4F"></path>
+<path d="M52 72c2-18 12-30 24-32-2 14-8 26-18 34z" fill="#5DB35E"></path>
+<path d="M66 74l10-26 12 26z" fill="url(#bc)"></path>
+<path d="M76 48l-4-8M78 48l3-9" stroke="#4FA34F" stroke-width="3" stroke-linecap="round"></path>
+<circle cx="108" cy="66" r="15" fill="url(#bt)"></circle>
+<path d="M101 52l7 5 7-5" stroke="#3E9B4F" stroke-width="3" fill="none" stroke-linecap="round"></path>
+<rect x="128" y="34" width="18" height="44" rx="6" fill="url(#bb)"></rect>
+<rect x="131" y="26" width="12" height="10" rx="3" fill="#7CC243"></rect>
+<path d="M150 72l14 6-4 92-12 8z" fill="url(#bs)"></path>
+<path d="M36 72h114l-2 106H40z" fill="url(#bf)"></path>
+<path d="M66 72V54a27 27 0 0 1 54 0v18" fill="none" stroke="url(#bh)" stroke-width="9" stroke-linecap="round"></path>
+<path d="M68 122l18 18 34-34" fill="none" stroke="#1E6B3B" stroke-opacity=".25" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 4)"></path>
+<path d="M68 122l18 18 34-34" fill="none" stroke="#35A85A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg></div>
+
+  <div class="sp-chip sp-d1" style="position: absolute; left: 44px; top: 166px; width: 64px; height: 64px; border-radius: 32px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 10px 24px rgba(0,0,0,.25)"><div style="width: 48px; height: 48px; border-radius: 24px; background: #F3F8F4; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -3px 6px rgba(31,92,58,.15)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F7A4F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-2-2-7-1.5-7 4 0 4 3 9 5 9 1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-5 5-9 0-5.5-5-6-7-4z"></path><path d="M12 7c0-2 1-3.5 3-4"></path></svg></div></div>
+  <div class="sp-chip sp-d2" style="position: absolute; left: 291px; top: 148px; width: 64px; height: 64px; border-radius: 32px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 10px 24px rgba(0,0,0,.25)"><div style="width: 48px; height: 48px; border-radius: 24px; background: #F3F8F4; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -3px 6px rgba(31,92,58,.15)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F7A4F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v3l2 3v12H6V9l2-3z"></path><path d="M6 9h12M10 13h4"></path></svg></div></div>
+  <div class="sp-chip sp-d3" style="position: absolute; left: 30px; top: 420px; width: 64px; height: 64px; border-radius: 32px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 10px 24px rgba(0,0,0,.25)"><div style="width: 48px; height: 48px; border-radius: 24px; background: #F3F8F4; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -3px 6px rgba(31,92,58,.15)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F7A4F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 4 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"></path><path d="M9 11v3M12 10v4M15 11v3"></path></svg></div></div>
+  <div class="sp-chip sp-d4" style="position: absolute; left: 301px; top: 411px; width: 64px; height: 64px; border-radius: 32px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 10px 24px rgba(0,0,0,.25)"><div style="width: 48px; height: 48px; border-radius: 24px; background: #F3F8F4; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -3px 6px rgba(31,92,58,.15)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F7A4F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.5 0 6.5 5.5 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.5 8.5 3 12 3z"></path></svg></div></div>
+  <div class="sp-chip sp-d5" style="--r: 9deg; position: absolute; left: 236px; top: 236px; transform: rotate(9deg); border-radius: 14px; padding: 7px 12px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; white-space: nowrap; background: linear-gradient(180deg, #D9F27E, #A9DB4A); color: #123D27; box-shadow: 0 6px 14px rgba(0,0,0,.25)">L 98.00</div>
+  <div class="sp-chip sp-d6" style="--r: -8deg; position: absolute; left: 62px; top: 362px; transform: rotate(-8deg); border-radius: 14px; padding: 7px 12px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; white-space: nowrap; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.9); color: #1F5C3A; box-shadow: 0 6px 14px rgba(0,0,0,.2)">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F7A4F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+    Leche
+  </div>
+
+  <div class="sp-text" style="position: absolute; left: 20px; right: 20px; top: 512px; text-align: center">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 44px; line-height: 1.05; font-weight: 700; color: #FFFFFF">Lista de<br>compras</h1>
+    <p style="margin: 12px 0 0; font-size: 16px; color: #CFE3D5">Anota, compara y compra sin pasarte</p>
+  </div>
+
+  <div class="sp-card" style="position: absolute; left: 24px; right: 24px; top: 676px; border-radius: 18px; padding: 14px 16px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 10px 30px rgba(0,0,0,.25)">
+    <div style="display: flex; justify-content: space-between; font-size: 13px">
+      <span style="color: #E3F0E7">Presupuesto L 5,000.00</span>
+      <span style="color: #CFE97A; font-weight: 600">Te quedan L 1,350.00</span>
+    </div>
+    <div style="margin-top: 10px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.14)">
+      <div class="sp-bar" style="width: 73%; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #5BD13A, #B5EC4F); box-shadow: 0 0 12px rgba(150,230,80,.6)"></div>
+    </div>
+  </div>
+
+  <p style="position: absolute; left: 0; right: 0; bottom: 36px; margin: 0; text-align: center; font-size: 12px; color: #BFD6C6">Versión 1.0.0</p>
+</a>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colores del diseño: los mismos del degradado del splash animado (Colores.fondoSplash*). -->
+    <color name="splash_centro">#2C7A4D</color>
+    <color name="splash_medio">#165534</color>
+    <color name="splash_fondo">#0B3320</color>
+    <color name="icono_fondo">#2F7A4F</color>
+</resources>
