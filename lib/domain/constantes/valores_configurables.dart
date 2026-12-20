@@ -8,7 +8,6 @@ library;
 import 'dart:math' as math;
 
 import '../valores/categoria.dart';
-import '../valores/moneda.dart';
 import '../valores/unidad.dart';
 
 abstract final class ValoresConfigurables {
@@ -70,19 +69,17 @@ abstract final class ValoresConfigurables {
   static const int maxTiendasRepartirPermitido = 4;
   static const int maxTiendasEvaluadas = 30;
 
-  // ---- Moneda (RN-50, RN-53, RN-64) ----
-  /// Ajuste del usuario.
-  static const Moneda monedaDefecto = Moneda.hnl;
-  static const List<Moneda> monedasIsoValidas = Moneda.values;
+  // ---- Moneda (RN-50, RN-53) ----
+  /// Ajuste del usuario: el símbolo se escribe en Ajustes.
+  static const String simboloDefecto = 'L';
+  static const int largoMaxSimbolo = 4;
 
-  // ---- Compartir por enlace (RN-61 a RN-64) ----
-  static const int versionEnlace = 1;
-  static const int maxProductosEnlace = 60;
-  static const int maxLargoEnlace = 2000;
-  static const int largoIdGrupo = 8;
-  static const String alfabetoIdGrupo =
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-  static const int maxPartesEnlace = 10;
+  // ---- Compartir por archivo (RN-61 a RN-64) ----
+  static const int versionArchivo = 1;
+  static const int maxProductosArchivo = 150;
+
+  /// 100 KB, en bytes.
+  static const int maxTamanoArchivo = 102400;
 
   // ---- Versión gratis (RN-71, RN-72) ----
   static const int maxTiendasGratis = 2;

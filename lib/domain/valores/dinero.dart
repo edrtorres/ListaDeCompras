@@ -21,11 +21,22 @@ final class Dinero implements Comparable<Dinero> {
       maxDecimales: ValoresConfigurables.decimalesMonto,
     );
     if (centavos == null) {
-      return const Fallo('Escribe un monto válido, con hasta 2 decimales');
+      return Fallo(
+        'Escribe un monto válido, con hasta '
+        '${ValoresConfigurables.decimalesMonto} decimales',
+      );
     }
     if (centavos < ValoresConfigurables.montoMin ||
         centavos > ValoresConfigurables.maxMontoCentavos) {
-      return const Fallo('El monto debe estar entre 0.01 y 999,999.99');
+      String texto(int c) => enteroEscaladoATexto(
+        c,
+        decimales: ValoresConfigurables.decimalesMonto,
+      );
+      return Fallo(
+        'El monto debe estar entre '
+        '${texto(ValoresConfigurables.montoMin)} y '
+        '${texto(ValoresConfigurables.maxMontoCentavos)}',
+      );
     }
     return Exito(Dinero(centavos));
   }

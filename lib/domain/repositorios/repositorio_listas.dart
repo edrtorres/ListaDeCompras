@@ -4,7 +4,6 @@ import '../entidades/producto.dart';
 import '../valores/cantidad.dart';
 import '../valores/categoria.dart';
 import '../valores/dinero.dart';
-import '../valores/origen_precio.dart';
 import '../valores/unidad.dart';
 
 /// Datos de un producto nuevo en una lista.
@@ -18,8 +17,6 @@ final class NuevoItem {
     required this.categoria,
     required this.orden,
     required this.agregadoEn,
-    this.precioEstimado,
-    this.origenPrecio,
   });
 
   final int listaId;
@@ -30,30 +27,16 @@ final class NuevoItem {
   final Categoria categoria;
   final int orden;
   final DateTime agregadoEn;
-  final Dinero? precioEstimado;
-  final OrigenPrecio? origenPrecio;
 }
 
-/// Cambios a un producto de una lista. Un campo nulo no cambia, salvo el
-/// precio, que se reemplaza siempre que [cambiarPrecio] sea true.
+/// Cambios a un producto de una lista. Un campo nulo no cambia.
 final class CambiosItem {
-  const CambiosItem({
-    this.cantidad,
-    this.unidad,
-    this.categoria,
-    this.marcado,
-    this.cambiarPrecio = false,
-    this.precioEstimado,
-    this.origenPrecio,
-  });
+  const CambiosItem({this.cantidad, this.unidad, this.categoria, this.marcado});
 
   final Cantidad? cantidad;
   final Unidad? unidad;
   final Categoria? categoria;
   final bool? marcado;
-  final bool cambiarPrecio;
-  final Dinero? precioEstimado;
-  final OrigenPrecio? origenPrecio;
 }
 
 /// Acceso a listas, sus productos y la parte del catálogo que necesitan.
@@ -70,13 +53,27 @@ abstract interface class RepositorioListas {
   Future<int> crearLista(String nombre, DateTime creadaEn);
   Future<void> renombrarLista(int id, String nombre);
   Future<void> archivarLista(int id, DateTime archivadaEn);
+  Future<void> actualizarPresupuesto(int id, Dinero? presupuesto);
+
+  /// Listas activas, la más antigua primero (RN-65: combinar con una).
+  Future<List<Lista>> listasActivas();
+
+  /// Nombres de todas las listas, activas y archivadas (RN-11).
+  Future<List<String>> nombresDeListas();
   Future<void> borrarLista(int id);
+  Future<void> guardarResumenCompra({
+    required String nombreLista,
+    required Dinero gastado,
+    required Dinero? presupuesto,
+    required DateTime fecha,
+  });
 
   // ---- Productos de una lista ----
   Future<List<ItemLista>> itemsDeLista(int listaId);
   Future<ItemLista?> item(int id);
   Future<int> insertarItem(NuevoItem item);
   Future<void> actualizarItem(int id, CambiosItem cambios);
+  Future<void> actualizarPrecioPagado(int id, Dinero? precioPagado);
   Future<void> cambiarOrdenes(Map<int, int> ordenPorItem);
   Future<void> borrarItem(int id);
 
@@ -92,9 +89,6 @@ abstract interface class RepositorioListas {
 
   /// RN-22: unidad con la que se agregó el producto la última vez.
   Future<Unidad?> ultimaUnidadUsada(int productoId);
-
-  /// Precios vigentes del producto en tiendas activas (RN-25, RN-72).
-  Future<List<PrecioCatalogo>> preciosDe(int productoId);
 
   /// RN-27: veces que se agregó cada producto a una lista desde [desde].
   Future<List<UsoProducto>> usosDesde(DateTime desde);

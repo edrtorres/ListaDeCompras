@@ -11,7 +11,10 @@ import 'tarjeta_lista.dart';
 
 /// Pestaña "Mis listas": listas activas y, debajo, las compras terminadas.
 class SeccionMisListas extends ConsumerWidget {
-  const SeccionMisListas({super.key});
+  const SeccionMisListas({super.key, this.alImportar});
+
+  /// RN-65: abre el selector de archivos para importar una lista.
+  final VoidCallback? alImportar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,11 +41,24 @@ class SeccionMisListas extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 120),
       children: [
-        Encabezado(
-          titulo: 'Mis listas',
-          subtitulo: activas.length == 1
-              ? '1 lista activa'
-              : '${activas.length} listas activas',
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Encabezado(
+                titulo: 'Mis listas',
+                subtitulo: activas.length == 1
+                    ? '1 lista activa'
+                    : '${activas.length} listas activas',
+              ),
+            ),
+            if (alImportar != null)
+              TextButton.icon(
+                onPressed: alImportar,
+                icon: const Icon(Icons.file_open_outlined),
+                label: const Text('Importar lista'),
+              ),
+          ],
         ),
         const SizedBox(height: 24),
         if (activas.isEmpty)

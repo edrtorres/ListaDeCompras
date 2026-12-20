@@ -2,7 +2,6 @@ import 'package:listadecompras/domain/entidades/item_lista.dart';
 import 'package:listadecompras/domain/valores/cantidad.dart';
 import 'package:listadecompras/domain/valores/categoria.dart';
 import 'package:listadecompras/domain/valores/dinero.dart';
-import 'package:listadecompras/domain/valores/origen_precio.dart';
 import 'package:listadecompras/domain/valores/unidad.dart';
 
 /// Producto de lista para pruebas, con valores por defecto razonables.
@@ -11,7 +10,7 @@ ItemLista item(
   Categoria categoria = Categoria.otros,
   int orden = 1,
   bool marcado = false,
-  int? precio,
+  int? costo,
   int milesimas = 1000,
   Unidad unidad = Unidad.unidad,
   int? productoId,
@@ -26,6 +25,5 @@ ItemLista item(
   orden: orden,
   marcado: marcado,
   agregadoEn: DateTime(2026, 12, 19),
-  precioEstimado: precio == null ? null : Dinero(precio),
-  origenPrecio: precio == null ? null : OrigenPrecio.manual,
+  costoEstimado: costo == null ? null : Dinero(costo),
 );

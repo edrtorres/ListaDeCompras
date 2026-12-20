@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/valores/categoria.dart';
-import '../../domain/valores/origen_precio.dart';
 import '../../domain/valores/unidad.dart';
 
 /// Esquema local (RN-01). Las filas se llaman `...Fila` para no confundirlas
@@ -83,11 +82,6 @@ class Listas extends Table {
   BoolColumn get archivada => boolean().withDefault(const Constant(false))();
   DateTimeColumn get creadaEn => dateTime()();
   DateTimeColumn get archivadaEn => dateTime().nullable()();
-
-  /// Campos ocultos de una lista recibida en partes (RN-62).
-  TextColumn get grupoEnlace => text().nullable()();
-  TextColumn get partesRecibidas => text().nullable()();
-  IntColumn get totalPartes => integer().nullable()();
 }
 
 /// Productos dentro de una lista (RN-20 a RN-28, RN-82).
@@ -111,8 +105,16 @@ class ItemsLista extends Table {
   TextColumn get categoria => textEnum<Categoria>()();
   IntColumn get orden => integer()();
   BoolColumn get marcado => boolean().withDefault(const Constant(false))();
-  IntColumn get precioEstimadoCentavos => integer().nullable()();
-  TextColumn get origenPrecio => textEnum<OrigenPrecio>().nullable()();
   IntColumn get precioPagadoCentavos => integer().nullable()();
   DateTimeColumn get agregadoEn => dateTime()();
+}
+
+/// Resumen del modo compra que queda en el historial local (RN-88).
+@DataClassName('ResumenCompraFila')
+class ResumenesCompra extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nombreLista => text().withLength(min: 1, max: 40)();
+  IntColumn get gastadoCentavos => integer()();
+  IntColumn get presupuestoCentavos => integer().nullable()();
+  DateTimeColumn get fecha => dateTime()();
 }

@@ -17,7 +17,7 @@ Lee este archivo completo antes de hacer cualquier cosa. Contiene todo lo decidi
 App de **lista de compras para Android**, hecha en **Flutter**, pensada para **Honduras** (lempira por defecto).
 
 - **Sin servidor y sin cuenta**: todos los datos viven en el teléfono (RN-01) y ninguna función requiere internet (RN-02). La única conexión es la verificación de la compra Pro con Google Play Billing (RN-74).
-- Listas compartidas **por enlace comprimido** (zlib + base64url en el `#` de una URL de GitHub Pages), enviado por WhatsApp. Quien lo recibe obtiene una **copia**, no una lista sincronizada (RN-60 a RN-67).
+- Listas compartidas **como archivo JSON** (`<nombre de la lista>.json`), enviado por WhatsApp desde el menú Compartir de Android. Quien lo recibe lo abre tocándolo en WhatsApp o con "Importar lista" y obtiene una **copia**, no una lista sincronizada (RN-60 a RN-67). No hay enlaces ni GitHub Pages (decisión de Edwin, 2026-12-20).
 - **Prioridad número uno: cumplir todos los requisitos y políticas de Google Play.** Antes de cada versión revisar: ficha de la tienda, política de privacidad, formulario de seguridad de los datos, targetSdk 36, App Bundle firmado y prueba cerrada (12 testers durante 14 días).
 
 ## 3. Datos fijos del proyecto
@@ -30,6 +30,9 @@ App de **lista de compras para Android**, hecha en **Flutter**, pensada para **H
 | minSdk / compileSdk / targetSdk | 26 / 36 / 36 (en `android/app/build.gradle.kts`) |
 | Versión | `version:` en `pubspec.yaml` (hoy 1.0.0+1) |
 | Flutter / Dart | 3.47.4 / 3.13.3 (Windows) |
+| Repositorio | `https://github.com/edrtorres/ListaDeCompras` (rama `main`; público desde el 2026-12-20, decisión de Edwin) |
+| Página web | `https://edrtorres.github.io/ListaDeCompras/` (carpeta `web/`, se publica sola con `.github/workflows/pagina.yml` al cambiar `web/`) |
+| Política de privacidad | `https://edrtorres.github.io/ListaDeCompras/politica-de-privacidad.html` (contacto: etorres504hn@gmail.com) |
 | Emulador | `Pixel_7` (en la última prueba no arrancó: se quedó "offline") |
 
 ## 4. Arquitectura (Clean Architecture)
@@ -38,7 +41,7 @@ App de **lista de compras para Android**, hecha en **Flutter**, pensada para **H
 lib/
   domain/          Reglas de negocio puras. Sin Flutter, sin Drift, sin Riverpod.
     constantes/    valores_configurables.dart: la tabla de RN-05, una constante por fila
-    valores/       Objetos de valor: Dinero, Cantidad, Unidad, Categoria, Moneda, OrigenPrecio
+    valores/       Objetos de valor: Dinero, Cantidad, Unidad, Categoria, Moneda
     comun/         Resultado (Exito/Fallo), conversión texto <-> entero escalado y Fraccion (racional exacto con BigInt, RN-55)
     entidades/     Lista, ItemLista, Producto, PrecioCatalogo, UsoProducto
     reglas/        Funciones puras: CalculoPrecios (RN-14, 25, 34, 55), ResumenLista (RN-13, 14), OrdenLista (RN-26, 28), Sugerencias (RN-27)
@@ -77,19 +80,20 @@ Convenciones:
 ## 5. Reglas de negocio
 
 - Publicadas: https://claude.ai/artifact/T4pFykv2w8ca69ipSNxLTQ
-- **Copia completa en `docs/reglas-de-negocio.md`** (revisión del 2026-12-19). Si no puedes abrir el enlace, usa la copia. Si Edwin cambia una regla, actualiza los dos (o pídele que actualice el publicado).
+- **Copia completa en `docs/reglas-de-negocio.md`** (revisión del 2026-12-20). **El documento publicado todavía no tiene los cambios del 2026-12-20** (archivo, moneda escrita, aviso de unidad): Edwin debe actualizarlo. Si no puedes abrir el enlace, usa la copia. Si Edwin cambia una regla, actualiza los dos (o pídele que actualice el publicado).
 
 Resumen de lo clave:
 
 - **RN-01 a RN-05**: datos locales, sin internet, reglas en el dominio, dinero en centavos, constantes con nombre.
 - **RN-10 a RN-15 · Listas**: nombre de 1 a 40 caracteres; máximo 3 listas activas en la versión gratis; progreso = marcados ÷ total; total estimado con la nota "sin precio: N productos"; "Terminar compra" archiva (no borra) y ofrece pasar los pendientes a una lista nueva.
-- **RN-20 a RN-28 · Productos en una lista**: el nombre se compara sin mayúsculas, tildes ni espacios extra (un producto por nombre normalizado en el catálogo); cantidad en milésimas, con decimales solo en lb, kg, litro y galón; unidades: unidad, lb, kg, litro, galón, paquete; 6 categorías en orden fijo (Frutas y verduras, Lácteos y huevos, Carnes, Granos y despensa, Limpieza, Otros); el mismo producto con la misma unidad suma cantidades; el precio estimado se toma del catálogo una sola vez (origen `catalogo`) o lo escribe el usuario (origen `manual`).
+- **RN-20 a RN-28 · Productos en una lista**: el nombre se compara sin mayúsculas, tildes ni espacios extra (un producto por nombre normalizado en el catálogo); cantidad en milésimas, con decimales solo en lb, kg, litro y galón; unidades: unidad, lb, kg, litro, galón, paquete; 6 categorías en orden fijo (Frutas y verduras, Lácteos y huevos, Carnes, Granos y despensa, Limpieza, Otros); el mismo producto con la misma unidad suma cantidades; el costo estimado se calcula dinámicamente con el menor precio vigente compatible entre tiendas activas. No se guarda ni se solicita precio manual por producto.
 - **RN-30 a RN-37 · Catálogo, tiendas y precios**: un precio vigente por producto y tienda, y el anterior pasa al historial; cada precio guarda su presentación (cantidad y unidad); se compara por unidad base (libra, litro, unidad); un precio de más de 30 días es "viejo"; el "desde" es el precio por unidad base más bajo de la misma dimensión.
 - **RN-40 a RN-47 · Comparador**: solo gana una tienda que tenga precio para todos los productos; repartir la compra entre hasta 3 tiendas se recomienda solo si ahorra más de L 40.00; el algoritmo de RN-44 es determinista, con reglas de desempate.
-- **RN-50 a RN-55 · Moneda y cálculo**: **una sola moneda para toda la app, HNL por defecto (HNL, USD, GTQ, NIO, CRC). La moneda solo cambia el símbolo: no hay tasas de cambio ni conversiones.** Los cálculos usan aritmética decimal exacta y se redondean una sola vez.
-- **RN-60 a RN-67 · Compartir por enlace**: JSON versionado, zlib + base64url tras el `#`; máximo 60 productos; partes de hasta 2000 caracteres (máximo 10); validar todo al recibir ("Este enlace está incompleto o dañado"); los precios recibidos en otra moneda no se importan.
+- **RN-50 a RN-55 · Moneda y cálculo**: **un solo símbolo de moneda para toda la app, que el usuario escribe en Ajustes (1 a 4 caracteres, sin espacios ni números; "L" por defecto). Solo cambia el símbolo: no hay tasas de cambio ni conversiones, y siempre 2 decimales.** Los cálculos usan aritmética decimal exacta y se redondean una sola vez.
+- **RN-60 a RN-67 · Compartir por archivo**: JSON versionado sin comprimir, un solo archivo; máximo 150 productos y 100 KB; no lleva montos ni moneda; validar todo al recibir ("Este archivo no es una lista válida"); los precios de tienda no se comparten y la lista importada usa el catálogo local.
+- **RN-25 y RN-42 · Aviso de unidad**: si un producto no tiene precio compatible pero sí precios en otra dimensión, la lista y el comparador dicen "Leche: hay precios por unidad, pero en la lista está en litros" con un botón "Cambiar unidad". Nunca se convierte entre dimensiones.
 - **RN-70 a RN-74 · Gratis y Pro**: gratis permite 3 listas, 2 tiendas y el comparador "en un solo lugar"; Pro desbloquea el reparto, el historial y quita los límites; al bajar de Pro no se borra nada.
-- **RN-80 a RN-88 · Modo compra y presupuesto**: presupuesto opcional por lista; avisa antes de pasarse pero nunca bloquea; precio pagado aparte del estimado; deshacer durante 5 s; la pantalla no se apaga en modo compra.
+- **RN-80 a RN-88 · Modo compra y presupuesto**: presupuesto opcional por lista, ingresado como el dinero que lleva el comprador e independiente de los precios; avisa antes de pasarse pero nunca bloquea; precio pagado aparte del estimado dinámico de tiendas; deshacer durante 5 s; la pantalla no se apaga en modo compra.
 
 ## 6. Diseño
 
@@ -108,19 +112,19 @@ Resumen de lo clave:
 |---|---|---|---|
 | 1 | Base: capas, base de datos local, tema, splash, ícono, targetSdk 36 | RN-01 a RN-05 | **Aprobada** (2026-12-19) |
 | 2 | Listas y productos: crear, renombrar, archivar y borrar listas; agregar productos con cantidad, unidad, categoría y orden; total estimado | RN-10 a RN-28 | **Hecha**, falta que Edwin la apruebe y responda las decisiones de abajo |
-| 3 | Catálogo, tiendas y precios: precio por tienda, presentación, precio viejo, "desde" | RN-30 a RN-37 | Pendiente |
-| 4 | Comparador: dónde sale más barato, en un solo lugar o repartido | RN-40 a RN-47 | Pendiente |
-| 5 | Modo compra y presupuesto | RN-80 a RN-88 | Pendiente |
-| 6 | Moneda y ajustes | RN-50 a RN-55 | Pendiente |
-| 7 | Compartir por enlace (WhatsApp + GitHub Pages) | RN-60 a RN-67 | Pendiente |
-| 8 | Versión Pro con Google Play Billing | RN-70 a RN-74 | Pendiente |
+| 3 | Catálogo, tiendas y precios: precio por tienda, presentación, precio viejo, "desde" | RN-30 a RN-37 | **Hecha en el código**, falta que Edwin la revise y apruebe |
+| 4 | Comparador: dónde sale más barato, en un solo lugar o repartido | RN-40 a RN-47 | **Hecha en el código**, falta que Edwin la revise y apruebe |
+| 5 | Modo compra y presupuesto | RN-80 a RN-88 | **Hecha en el código**, falta que Edwin la revise y apruebe |
+| 6 | Moneda y ajustes | RN-50 a RN-55 | **Hecha en el código**, falta que Edwin la revise y apruebe |
+| 7 | Compartir por archivo JSON (WhatsApp) | RN-60 a RN-67 | **Hecha en el código**, falta que Edwin la revise y apruebe |
+| 8 | Versión Pro con Google Play Billing | RN-70 a RN-74 | **Hecha en el código**, falta que Edwin la revise y apruebe |
 | 9 | Publicación: App Bundle firmado, política de privacidad, seguridad de los datos, ficha de la tienda, prueba cerrada | Políticas de Google Play | Pendiente |
 
 ### Qué tiene la Etapa 1
 
 - Proyecto creado con `flutter create --platforms android`.
-- `domain`: `ValoresConfigurables` (toda la tabla de RN-05), `Dinero` (RN-04, RN-32, RN-53), `Cantidad` (RN-21), enums `Unidad` (con su dimensión), `Categoria` (en orden), `Moneda` (con su símbolo), `OrigenPrecio`, y `Resultado`.
-- `data`: esquema Drift v1 con las tablas `Ajustes`, `Tiendas`, `Productos`, `Precios` (único por producto y tienda), `HistorialPrecios`, `Listas` (con presupuesto y campos ocultos de partes de enlace) e `ItemsLista` (con orden, marcado, precio estimado con origen y precio pagado). Las llaves foráneas están activadas y el borrado en cascada sigue RN-30 y RN-37. El esquema todavía no se ha publicado, así que se puede ajustar sin migración hasta la primera versión en Play.
+- `domain`: `ValoresConfigurables` (toda la tabla de RN-05), `Dinero` (RN-04, RN-32, RN-53), `Cantidad` (RN-21), enums `Unidad` (con su dimensión) y `Categoria` (en orden), `Moneda` (símbolo escrito por el usuario), y `Resultado`.
+- `data`: esquema Drift (hoy v4) con las tablas `Ajustes`, `Tiendas`, `Productos`, `Precios` (único por producto y tienda), `HistorialPrecios`, `Listas` (con presupuesto; la v4 quitó los campos de partes de enlace) e `ItemsLista` (con orden, marcado y precio pagado; el costo estimado se deriva de precios vigentes por tienda). Las llaves foráneas están activadas y el borrado en cascada sigue RN-30 y RN-37.
 - `presentation`: tema claro de la app y tema oscuro del splash (ver sección 6), `FondoApp` menta con anillos, `Tarjeta` blanca, splash animado (bolsa en 3D, chips, tarjeta de presupuesto; espera a que abra la base de datos; se salta tocando; respeta "reducir movimiento") y `PantallaInicio` con barra inferior y estados vacíos. El botón "Nueva lista" solo muestra un aviso por ahora.
 - Android: ícono adaptativo vectorial con capa monocromática (`res/mipmap-anydpi/ic_launcher.xml`, `res/drawable/ic_launcher_*.xml`), arranque nativo **sin ícono** (pedido de Edwin: no debe verse otra pantalla antes del splash animado). Android 12+ obliga a mostrar su splash del sistema, así que en `values-v31/styles.xml` lleva un ícono transparente (`drawable/splash_vacio.xml`) y el verde `splash_medio`; en Android 8 a 11 `launch_background.xml` es solo el degradado del splash de Flutter. Nombre visible "Lista de compras". No se usan `flutter_launcher_icons` ni `flutter_native_splash` porque daban conflictos de versiones.
 - **Fuentes** (2026-12-19): `assets/fuentes/Inter.ttf` y `SpaceGrotesk.ttf` (variables, del repositorio oficial google/fonts) con sus licencias `OFL-*.txt`. Un solo archivo por familia basta: se comprobó que Flutter aplica `FontWeight` al eje de grosor. Space Grotesk en títulos y números grandes (display, headline, titleLarge; constantes en `tema/fuentes.dart`), Inter en lo demás. **La pantalla "Acerca de y créditos" debe mencionar las dos fuentes y su licencia OFL.**
@@ -134,8 +138,8 @@ Resumen de lo clave:
 ### Qué tiene la Etapa 2
 
 - **Dominio**: `Nombre` (normalizar y validar, RN-10 y RN-20; la ñ se conserva), `Cantidad.avisoPara/sumar/paso/conUnidad` (RN-21, RN-24), `Unidad.plural`, `Fraccion`, las reglas de `reglas/` y `CasosListas`.
-- **Datos**: `RepositorioListasDrift` (listas, productos de lista, catálogo mínimo, precios de tiendas activas, usos para sugerencias) y `RepositorioAjustesDrift` (solo lee la moneda; Ajustes llega en la Etapa 6). El esquema no cambió (solo los nombres `...Fila`).
-- **Pantallas**: Mis listas (tarjetas con progreso y total, sección "Compras terminadas"), lista abierta (resumen, categorías, casillas de 48 px, arrastrar para ordenar, menú: cambiar nombre, actualizar precios desde el catálogo, terminar compra, eliminar), agregar/editar producto (compras frecuentes, cantidad con − y +, chips de unidad y categoría, precio opcional). Las listas archivadas se abren solo para leer.
+- **Datos**: `RepositorioListasDrift` (listas, productos de lista, costos derivados de precios de tiendas activas y usos para sugerencias) y `RepositorioAjustesDrift` (solo lee la moneda; Ajustes llega en la Etapa 6).
+- **Pantallas**: Mis listas (tarjetas con progreso y total, sección "Compras terminadas"), lista abierta (resumen, categorías, casillas de 48 px, arrastrar para ordenar, menú: cambiar nombre, compartir, terminar compra, eliminar), agregar/editar producto (compras frecuentes, cantidad con − y +, chips de unidad y categoría; sin campo de precio). Las listas archivadas se abren solo para leer.
 - `esProProvider` devuelve siempre `false` hasta la Etapa 8.
 - 98 pruebas que pasan.
 
@@ -143,14 +147,49 @@ Resumen de lo clave:
 
 Las reglas no las cubren. Se implementaron así y hay que pasarlas a `docs/reglas-de-negocio.md` (y al documento publicado) cuando Edwin las apruebe:
 
-1. **RN-15**: la lista nueva con los pendientes lleva **el mismo nombre** que la terminada, y cada producto conserva cantidad, unidad, categoría, precio estimado con su origen y orden.
+1. **RN-15**: la lista nueva con los pendientes lleva **el mismo nombre** que la terminada, y cada producto conserva cantidad, unidad, categoría y orden.
 2. **RN-12**: mensaje al crear una lista en el límite: "La versión gratis permite 3 listas activas. Termina o elimina una para crear otra" (la regla solo tenía el texto para importar).
-3. **RN-24**: si al sumar se escribe un precio, ese precio reemplaza al de la fila (origen `manual`); si no se escribe, la fila conserva el suyo.
-4. **Editar un producto**: el nombre no se cambia (sería otro producto); si la unidad nueva coincide con otra fila del mismo producto, las dos se juntan (RN-24); si el precio venía del catálogo y cambia la unidad, se recalcula (RN-25).
-5. **RN-23**: la categoría elegida en la lista no cambia la del catálogo. Un producto nuevo entra al catálogo con la categoría y la unidad elegidas.
-6. **RN-27**: "más agregados" cuenta filas de listas (sumar a una fila existente no cuenta otra vez). Empates: el más reciente y luego el nombre.
-7. **Problema en RN-34/RN-36**: paquete y unidad son de la misma dimensión y se comparan 1 a 1 (un paquete de 10 tortillas "vale" lo mismo que 1 tortilla). Afecta RN-25 ahora y el comparador después. Propuesta: tratar paquete como dimensión propia (solo se compara con paquete).
-8. **Diseño**: no se pusieron la etiqueta "En curso"/"Sábado" de las tarjetas ni el botón de buscar de "Mis listas" (no hay regla); "Comprar", "Compartir" y "Ver dónde sale más barato" llegan en sus etapas. Los chips elegidos y el "+" usan verde intenso (en el diseño eran lima), según la paleta clara.
+3. **RN-23**: la categoría elegida en la lista no cambia la del catálogo. Un producto nuevo entra al catálogo con la categoría y la unidad elegidas.
+4. **RN-27**: "más agregados" cuenta filas de listas (sumar a una fila existente no cuenta otra vez). Empates: el más reciente y luego el nombre.
+5. **Problema en RN-34/RN-36**: paquete y unidad son de la misma dimensión y se comparan 1 a 1 (un paquete de 10 tortillas "vale" lo mismo que 1 tortilla). Afecta RN-25 ahora y el comparador después. Propuesta: tratar paquete como dimensión propia (solo se compara con paquete).
+6. **Diseño**: no se pusieron la etiqueta "En curso"/"Sábado" de las tarjetas ni el botón de buscar de "Mis listas" (no hay regla); Los chips elegidos y el "+" usan verde intenso (en el diseño eran lima), según la paleta clara.
+
+### Revisión de lógica y reglas (2026-12-20)
+
+Edwin pidió revisar todo el proyecto (etapas 1 a 8) y corregir lo que encontrara. Se corrigió, con pruebas (147 en total):
+
+- **Compartir (RN-60 a RN-67)**: cada parte mide como máximo 2000 caracteres ya numerada; con más de 60 productos se ofrecen solo los pendientes (RN-63); al recibir se rechazan fragmentos demasiado largos, vacíos o con datos inválidos; las partes recibidas se guardan con su número de productos, se detectan partes repetidas o con total distinto, el nombre lleva "(n/t)" hasta que llegan todas, y el límite de RN-12 y de 60 productos se revisa por grupo; la pantalla de inicio ofrece agregar a la lista del grupo, combinar con otra o agregar como nueva.
+- **Terminar compra (RN-15, RN-72)**: si pasar los pendientes rompería el límite de listas, se avisa antes de archivar.
+- **Comparador (RN-40 a RN-47)**: solo cuentan tiendas activas, el ahorro mínimo usa el ajuste del usuario, se muestran "recomendado / no recomendado", los precios viejos usados y la fecha promedio real.
+- **Catálogo (RN-34 a RN-37)**: un costo que redondea a 0 ya no se toma como "sin precio"; orden por precio por unidad base; "desde" en la unidad por defecto; borrar un producto revisa las listas antes de confirmar; el precio viejo usa el ajuste.
+- **Modo compra (RN-80 a RN-88)**: "Cancelar" ya no termina la compra; el precio pagado no se rellena con el estimado; avisos RN-83/RN-85/RN-86 en el dominio; los precios pagados se guardan con la presentación del producto y solo en tiendas activas.
+- **Pro (RN-72 a RN-74)**: al bajar de Pro quedan activas las 2 tiendas con más precios (el usuario puede cambiar cuáles) y al volver a Pro se reactivan; la facturación verifica las compras al abrir (un reembolso quita Pro) y se puede restaurar.
+- Mensajes de error armados con las constantes de RN-05.
+
+Quedó pendiente (necesita decisión o permiso de Edwin):
+
+1. ~~Abrir enlaces directo en la app~~: ya no aplica, se comparte por archivo (2026-12-20).
+2. **RN-84 desde la lista normal**: marcar en la lista abierta no pide precio pagado (solo el modo compra lo hace). Confirmar si está bien.
+3. **Pantalla "Acerca de y créditos"** (fuentes OFL): no existe todavía.
+4. **Decisión 5 (paquete = unidad)** sigue sin responder.
+5. **Listas archivadas**: su total se recalcula con los precios de hoy, no con los del día de la compra. ¿Guardar el total al archivar?
+6. **Editar un producto que se junta con otro** (misma unidad): la fila que queda pierde el marcado y el precio pagado de la otra.
+7. **Capas**: `pantalla_ajustes.dart` importa `ServicioFacturacion` de `data` (debería pasar por una interfaz del dominio).
+
+### Cambios del 2026-12-20 (pedidos por Edwin)
+
+1. **Compartir por archivo en lugar de enlace** (RN-60 a RN-67 reescritas):
+   - Dominio: `reglas/archivo_lista.dart` (`ArchivoLista.revisar/codificar/decodificar`) y `entidades/lista_compartida.dart`.
+   - `CasosListas.opcionesImportar/importarLista`; ya no hay partes ni grupos (la tabla `Listas` pasó a v4).
+   - Android: `MainActivity.kt` recibe el archivo (VIEW/SEND `application/json`) y abre el selector (`ACTION_OPEN_DOCUMENT`) por el canal `hn.quasar504.listadecompras/archivos`; `launchMode` es `singleTask`.
+   - Envío con `share_plus`, detrás de la interfaz `RepositorioArchivos` (`data/archivos/repositorio_archivos_android.dart`).
+   - Se quitaron `app_links`, `archive` y `url_launcher`.
+   - Probado en el emulador: abrir con la app cerrada y abierta, importar, y el menú Compartir con `Prueba compartida.json`. **Falta probar con WhatsApp en un teléfono real.**
+2. **Comparador "no obtenía precios"**: la lógica estaba bien. En el teléfono de Edwin la lista tenía "Leche 1 litro" y las tiendas tenían el precio "por 1 unidad"; no son comparables (RN-34). Se agregó el aviso de unidad (RN-25, RN-42) en la lista y en el comparador, con el botón "Cambiar unidad". El comparador se recalcula al volver de cambiar la unidad o un precio.
+3. **Moneda escrita**: `Moneda` es una clase con `simbolo` (`Moneda.desdeTexto`, `Moneda.defecto`). Se guarda en la clave `simboloMoneda`; si no existe, se lee el código antiguo `moneda` (HNL → L, etc.).
+4. **Error corregido**: los diálogos de Ajustes y de Modo compra (presupuesto y precio pagado) desechaban su controlador antes de cerrarse y la pantalla fallaba. Ahora todos usan `pedirTexto` (`comun/dialogos.dart`), que es dueño de su controlador.
+
+5. **Página web** (`web/`): presentación de la app y política de privacidad, con la paleta y las fuentes de la app. Si cambia lo que la app guarda, envía o pide (permisos, Pro, compartir), **actualiza la política** y su fecha. Falta enlazarla desde la app (pantalla "Acerca de y créditos") y en la ficha de Google Play.
 
 ### Mejoras anotadas por Edwin (para hacer más adelante)
 

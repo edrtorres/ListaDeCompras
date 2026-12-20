@@ -34,7 +34,9 @@ void main() {
     await cerrar(tester, bd);
   });
 
-  testWidgets('RN-14 y RN-26 · agregar un producto y marcarlo', (tester) async {
+  testWidgets('RN-25 y RN-26 · agregar un producto sin precio de tienda', (
+    tester,
+  ) async {
     final bd = baseEnMemoria();
     final casos = CasosListas(RepositorioListasDrift(bd));
     late int lista;
@@ -59,7 +61,7 @@ void main() {
     await tester.tap(find.text('galón'));
     await tester.tap(find.byTooltip('Más'));
     await tester.pump();
-    await tester.enterText(find.widgetWithText(TextField, '0.00'), '110');
+    expect(find.textContaining('Precio de 1'), findsNothing);
     await tester.ensureVisible(find.text('Lácteos y huevos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lácteos y huevos'));
@@ -71,8 +73,8 @@ void main() {
     expect(find.text('LÁCTEOS Y HUEVOS'), findsOneWidget);
     expect(find.text('Leche'), findsOneWidget);
     expect(find.text('2 galones'), findsOneWidget);
-    // Costo de la fila y total estimado: 2 × L 110.00.
-    expect(find.text('L 220.00'), findsNWidgets(2));
+    expect(find.text('sin precio'), findsOneWidget);
+    expect(find.text('sin precio: 1 producto'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Leche'));
     await tester.pumpAndSettle();

@@ -50,14 +50,31 @@ abstract final class CalculoPrecios {
     return Fraccion.entero(precio.montoCentavos) / cantidadBase;
   }
 
-  /// RN-25: precio estimado de 1 [unidadLista] tomado del catálogo.
+  /// RN-34 y RN-55: lleva un precio vigente a la cantidad y unidad exactas
+  /// de un producto de la lista y redondea una sola vez al final.
+  static Dinero? costoCatalogo(
+    PrecioCatalogo precio,
+    Unidad unidadLista,
+    Cantidad cantidadLista,
+  ) {
+    if (precio.unidad.dimension != unidadLista.dimension) return null;
+    final exacto =
+        porUnidadBase(precio) *
+        unidadesBasePor(unidadLista) *
+        Fraccion.entero(cantidadLista.milesimas) /
+        _escalaCantidad;
+    // Un costo diminuto puede redondear a 0: sigue teniendo precio.
+    return Dinero(exacto.redondearMitadArriba());
+  }
+
+  /// RN-25: costo de la cantidad de la lista con el precio compatible más bajo.
   ///
-  /// Usa el precio por unidad base más bajo entre los de la misma dimensión
-  /// que [unidadLista] (en empate, el más reciente) y lo lleva a 1 unidad de
-  /// la lista en un solo paso (RN-55). Null si no hay precios de esa dimensión.
-  static Dinero? estimadoDesdeCatalogo(
+  /// El precio ganador se elige por unidad base y solo su costo final se
+  /// redondea, evitando redondear primero un precio unitario intermedio.
+  static Dinero? costoMasBaratoCatalogo(
     List<PrecioCatalogo> precios,
     Unidad unidadLista,
+    Cantidad cantidadLista,
   ) {
     PrecioCatalogo? mejor;
     Fraccion? mejorPorBase;
@@ -73,9 +90,66 @@ abstract final class CalculoPrecios {
         mejorPorBase = porBase;
       }
     }
-    if (mejorPorBase == null) return null;
-    final centavos = (mejorPorBase * unidadesBasePor(unidadLista))
-        .redondearMitadArriba();
-    return centavos < ValoresConfigurables.montoMin ? null : Dinero(centavos);
+    return mejor == null
+        ? null
+        : costoCatalogo(mejor, unidadLista, cantidadLista);
+  }
+
+  /// RN-33: un precio es viejo si tiene más de [dias] días.
+  static bool precioEsViejo(
+    DateTime fecha,
+    DateTime ahora, {
+    int dias = ValoresConfigurables.diasPrecioViejo,
+  }) => ahora.difference(fecha).inDays > dias;
+
+  /// RN-36: el "desde" usa solo precios de la misma dimensión que la unidad
+  /// por defecto y devuelve el precio de una unidad base. Empate: más reciente.
+  static PrecioCatalogo? desdeCatalogo(
+    List<PrecioCatalogo> precios,
+    Unidad unidadDefecto,
+  ) {
+    PrecioCatalogo? mejor;
+    Fraccion? mejorPorBase;
+    for (final precio in precios) {
+      if (precio.unidad.dimension != unidadDefecto.dimension) continue;
+      final porBase = porUnidadBase(precio);
+      final gana =
+          mejorPorBase == null ||
+          porBase < mejorPorBase ||
+          (porBase == mejorPorBase && precio.fecha.isAfter(mejor!.fecha));
+      if (gana) {
+        mejor = precio;
+        mejorPorBase = porBase;
+      }
+    }
+    return mejor;
+  }
+
+  /// RN-36 y RN-55: el "desde" expresado en la unidad por defecto del
+  /// producto, redondeado una sola vez y solo para mostrarlo.
+  static Dinero precioDesde(PrecioCatalogo desde, Unidad unidadDefecto) =>
+      Dinero(
+        (porUnidadBase(desde) * unidadesBasePor(unidadDefecto))
+            .redondearMitadArriba(),
+      );
+
+  /// RN-34 a RN-36: orden de los precios de un producto en el catálogo.
+  /// Primero los de la misma dimensión que la unidad por defecto, del más
+  /// barato por unidad base al más caro (empate: el más reciente); después
+  /// los de otra dimensión, que no se comparan con los primeros (RN-35).
+  static List<PrecioCatalogo> ordenarParaCatalogo(
+    List<PrecioCatalogo> precios,
+    Unidad unidadDefecto,
+  ) {
+    int grupo(PrecioCatalogo p) => p.unidad.dimension == unidadDefecto.dimension
+        ? -1
+        : p.unidad.dimension.index;
+    return [...precios]..sort((a, b) {
+      final porGrupo = grupo(a).compareTo(grupo(b));
+      if (porGrupo != 0) return porGrupo;
+      final porBase = porUnidadBase(a).compareTo(porUnidadBase(b));
+      if (porBase != 0) return porBase;
+      return b.fecha.compareTo(a.fecha);
+    });
   }
 }

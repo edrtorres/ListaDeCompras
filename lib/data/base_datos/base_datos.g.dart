@@ -2030,39 +2030,6 @@ class $ListasTable extends Listas with TableInfo<$ListasTable, ListaFila> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _grupoEnlaceMeta = const VerificationMeta(
-    'grupoEnlace',
-  );
-  @override
-  late final GeneratedColumn<String> grupoEnlace = GeneratedColumn<String>(
-    'grupo_enlace',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _partesRecibidasMeta = const VerificationMeta(
-    'partesRecibidas',
-  );
-  @override
-  late final GeneratedColumn<String> partesRecibidas = GeneratedColumn<String>(
-    'partes_recibidas',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _totalPartesMeta = const VerificationMeta(
-    'totalPartes',
-  );
-  @override
-  late final GeneratedColumn<int> totalPartes = GeneratedColumn<int>(
-    'total_partes',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2071,9 +2038,6 @@ class $ListasTable extends Listas with TableInfo<$ListasTable, ListaFila> {
     archivada,
     creadaEn,
     archivadaEn,
-    grupoEnlace,
-    partesRecibidas,
-    totalPartes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2130,33 +2094,6 @@ class $ListasTable extends Listas with TableInfo<$ListasTable, ListaFila> {
         ),
       );
     }
-    if (data.containsKey('grupo_enlace')) {
-      context.handle(
-        _grupoEnlaceMeta,
-        grupoEnlace.isAcceptableOrUnknown(
-          data['grupo_enlace']!,
-          _grupoEnlaceMeta,
-        ),
-      );
-    }
-    if (data.containsKey('partes_recibidas')) {
-      context.handle(
-        _partesRecibidasMeta,
-        partesRecibidas.isAcceptableOrUnknown(
-          data['partes_recibidas']!,
-          _partesRecibidasMeta,
-        ),
-      );
-    }
-    if (data.containsKey('total_partes')) {
-      context.handle(
-        _totalPartesMeta,
-        totalPartes.isAcceptableOrUnknown(
-          data['total_partes']!,
-          _totalPartesMeta,
-        ),
-      );
-    }
     return context;
   }
 
@@ -2190,18 +2127,6 @@ class $ListasTable extends Listas with TableInfo<$ListasTable, ListaFila> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}archivada_en'],
       ),
-      grupoEnlace: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}grupo_enlace'],
-      ),
-      partesRecibidas: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}partes_recibidas'],
-      ),
-      totalPartes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}total_partes'],
-      ),
     );
   }
 
@@ -2218,11 +2143,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
   final bool archivada;
   final DateTime creadaEn;
   final DateTime? archivadaEn;
-
-  /// Campos ocultos de una lista recibida en partes (RN-62).
-  final String? grupoEnlace;
-  final String? partesRecibidas;
-  final int? totalPartes;
   const ListaFila({
     required this.id,
     required this.nombre,
@@ -2230,9 +2150,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
     required this.archivada,
     required this.creadaEn,
     this.archivadaEn,
-    this.grupoEnlace,
-    this.partesRecibidas,
-    this.totalPartes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2246,15 +2163,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
     map['creada_en'] = Variable<DateTime>(creadaEn);
     if (!nullToAbsent || archivadaEn != null) {
       map['archivada_en'] = Variable<DateTime>(archivadaEn);
-    }
-    if (!nullToAbsent || grupoEnlace != null) {
-      map['grupo_enlace'] = Variable<String>(grupoEnlace);
-    }
-    if (!nullToAbsent || partesRecibidas != null) {
-      map['partes_recibidas'] = Variable<String>(partesRecibidas);
-    }
-    if (!nullToAbsent || totalPartes != null) {
-      map['total_partes'] = Variable<int>(totalPartes);
     }
     return map;
   }
@@ -2271,15 +2179,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
       archivadaEn: archivadaEn == null && nullToAbsent
           ? const Value.absent()
           : Value(archivadaEn),
-      grupoEnlace: grupoEnlace == null && nullToAbsent
-          ? const Value.absent()
-          : Value(grupoEnlace),
-      partesRecibidas: partesRecibidas == null && nullToAbsent
-          ? const Value.absent()
-          : Value(partesRecibidas),
-      totalPartes: totalPartes == null && nullToAbsent
-          ? const Value.absent()
-          : Value(totalPartes),
     );
   }
 
@@ -2297,9 +2196,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
       archivada: serializer.fromJson<bool>(json['archivada']),
       creadaEn: serializer.fromJson<DateTime>(json['creadaEn']),
       archivadaEn: serializer.fromJson<DateTime?>(json['archivadaEn']),
-      grupoEnlace: serializer.fromJson<String?>(json['grupoEnlace']),
-      partesRecibidas: serializer.fromJson<String?>(json['partesRecibidas']),
-      totalPartes: serializer.fromJson<int?>(json['totalPartes']),
     );
   }
   @override
@@ -2312,9 +2208,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
       'archivada': serializer.toJson<bool>(archivada),
       'creadaEn': serializer.toJson<DateTime>(creadaEn),
       'archivadaEn': serializer.toJson<DateTime?>(archivadaEn),
-      'grupoEnlace': serializer.toJson<String?>(grupoEnlace),
-      'partesRecibidas': serializer.toJson<String?>(partesRecibidas),
-      'totalPartes': serializer.toJson<int?>(totalPartes),
     };
   }
 
@@ -2325,9 +2218,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
     bool? archivada,
     DateTime? creadaEn,
     Value<DateTime?> archivadaEn = const Value.absent(),
-    Value<String?> grupoEnlace = const Value.absent(),
-    Value<String?> partesRecibidas = const Value.absent(),
-    Value<int?> totalPartes = const Value.absent(),
   }) => ListaFila(
     id: id ?? this.id,
     nombre: nombre ?? this.nombre,
@@ -2337,11 +2227,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
     archivada: archivada ?? this.archivada,
     creadaEn: creadaEn ?? this.creadaEn,
     archivadaEn: archivadaEn.present ? archivadaEn.value : this.archivadaEn,
-    grupoEnlace: grupoEnlace.present ? grupoEnlace.value : this.grupoEnlace,
-    partesRecibidas: partesRecibidas.present
-        ? partesRecibidas.value
-        : this.partesRecibidas,
-    totalPartes: totalPartes.present ? totalPartes.value : this.totalPartes,
   );
   ListaFila copyWithCompanion(ListasCompanion data) {
     return ListaFila(
@@ -2355,15 +2240,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
       archivadaEn: data.archivadaEn.present
           ? data.archivadaEn.value
           : this.archivadaEn,
-      grupoEnlace: data.grupoEnlace.present
-          ? data.grupoEnlace.value
-          : this.grupoEnlace,
-      partesRecibidas: data.partesRecibidas.present
-          ? data.partesRecibidas.value
-          : this.partesRecibidas,
-      totalPartes: data.totalPartes.present
-          ? data.totalPartes.value
-          : this.totalPartes,
     );
   }
 
@@ -2375,10 +2251,7 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
           ..write('presupuestoCentavos: $presupuestoCentavos, ')
           ..write('archivada: $archivada, ')
           ..write('creadaEn: $creadaEn, ')
-          ..write('archivadaEn: $archivadaEn, ')
-          ..write('grupoEnlace: $grupoEnlace, ')
-          ..write('partesRecibidas: $partesRecibidas, ')
-          ..write('totalPartes: $totalPartes')
+          ..write('archivadaEn: $archivadaEn')
           ..write(')'))
         .toString();
   }
@@ -2391,9 +2264,6 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
     archivada,
     creadaEn,
     archivadaEn,
-    grupoEnlace,
-    partesRecibidas,
-    totalPartes,
   );
   @override
   bool operator ==(Object other) =>
@@ -2404,10 +2274,7 @@ class ListaFila extends DataClass implements Insertable<ListaFila> {
           other.presupuestoCentavos == this.presupuestoCentavos &&
           other.archivada == this.archivada &&
           other.creadaEn == this.creadaEn &&
-          other.archivadaEn == this.archivadaEn &&
-          other.grupoEnlace == this.grupoEnlace &&
-          other.partesRecibidas == this.partesRecibidas &&
-          other.totalPartes == this.totalPartes);
+          other.archivadaEn == this.archivadaEn);
 }
 
 class ListasCompanion extends UpdateCompanion<ListaFila> {
@@ -2417,9 +2284,6 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
   final Value<bool> archivada;
   final Value<DateTime> creadaEn;
   final Value<DateTime?> archivadaEn;
-  final Value<String?> grupoEnlace;
-  final Value<String?> partesRecibidas;
-  final Value<int?> totalPartes;
   const ListasCompanion({
     this.id = const Value.absent(),
     this.nombre = const Value.absent(),
@@ -2427,9 +2291,6 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
     this.archivada = const Value.absent(),
     this.creadaEn = const Value.absent(),
     this.archivadaEn = const Value.absent(),
-    this.grupoEnlace = const Value.absent(),
-    this.partesRecibidas = const Value.absent(),
-    this.totalPartes = const Value.absent(),
   });
   ListasCompanion.insert({
     this.id = const Value.absent(),
@@ -2438,9 +2299,6 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
     this.archivada = const Value.absent(),
     required DateTime creadaEn,
     this.archivadaEn = const Value.absent(),
-    this.grupoEnlace = const Value.absent(),
-    this.partesRecibidas = const Value.absent(),
-    this.totalPartes = const Value.absent(),
   }) : nombre = Value(nombre),
        creadaEn = Value(creadaEn);
   static Insertable<ListaFila> custom({
@@ -2450,9 +2308,6 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
     Expression<bool>? archivada,
     Expression<DateTime>? creadaEn,
     Expression<DateTime>? archivadaEn,
-    Expression<String>? grupoEnlace,
-    Expression<String>? partesRecibidas,
-    Expression<int>? totalPartes,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2462,9 +2317,6 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
       if (archivada != null) 'archivada': archivada,
       if (creadaEn != null) 'creada_en': creadaEn,
       if (archivadaEn != null) 'archivada_en': archivadaEn,
-      if (grupoEnlace != null) 'grupo_enlace': grupoEnlace,
-      if (partesRecibidas != null) 'partes_recibidas': partesRecibidas,
-      if (totalPartes != null) 'total_partes': totalPartes,
     });
   }
 
@@ -2475,9 +2327,6 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
     Value<bool>? archivada,
     Value<DateTime>? creadaEn,
     Value<DateTime?>? archivadaEn,
-    Value<String?>? grupoEnlace,
-    Value<String?>? partesRecibidas,
-    Value<int?>? totalPartes,
   }) {
     return ListasCompanion(
       id: id ?? this.id,
@@ -2486,9 +2335,6 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
       archivada: archivada ?? this.archivada,
       creadaEn: creadaEn ?? this.creadaEn,
       archivadaEn: archivadaEn ?? this.archivadaEn,
-      grupoEnlace: grupoEnlace ?? this.grupoEnlace,
-      partesRecibidas: partesRecibidas ?? this.partesRecibidas,
-      totalPartes: totalPartes ?? this.totalPartes,
     );
   }
 
@@ -2513,15 +2359,6 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
     if (archivadaEn.present) {
       map['archivada_en'] = Variable<DateTime>(archivadaEn.value);
     }
-    if (grupoEnlace.present) {
-      map['grupo_enlace'] = Variable<String>(grupoEnlace.value);
-    }
-    if (partesRecibidas.present) {
-      map['partes_recibidas'] = Variable<String>(partesRecibidas.value);
-    }
-    if (totalPartes.present) {
-      map['total_partes'] = Variable<int>(totalPartes.value);
-    }
     return map;
   }
 
@@ -2533,10 +2370,7 @@ class ListasCompanion extends UpdateCompanion<ListaFila> {
           ..write('presupuestoCentavos: $presupuestoCentavos, ')
           ..write('archivada: $archivada, ')
           ..write('creadaEn: $creadaEn, ')
-          ..write('archivadaEn: $archivadaEn, ')
-          ..write('grupoEnlace: $grupoEnlace, ')
-          ..write('partesRecibidas: $partesRecibidas, ')
-          ..write('totalPartes: $totalPartes')
+          ..write('archivadaEn: $archivadaEn')
           ..write(')'))
         .toString();
   }
@@ -2653,25 +2487,6 @@ class $ItemsListaTable extends ItemsLista
     ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _precioEstimadoCentavosMeta =
-      const VerificationMeta('precioEstimadoCentavos');
-  @override
-  late final GeneratedColumn<int> precioEstimadoCentavos = GeneratedColumn<int>(
-    'precio_estimado_centavos',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<OrigenPrecio?, String>
-  origenPrecio = GeneratedColumn<String>(
-    'origen_precio',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  ).withConverter<OrigenPrecio?>($ItemsListaTable.$converterorigenPrecion);
   static const VerificationMeta _precioPagadoCentavosMeta =
       const VerificationMeta('precioPagadoCentavos');
   @override
@@ -2704,8 +2519,6 @@ class $ItemsListaTable extends ItemsLista
     categoria,
     orden,
     marcado,
-    precioEstimadoCentavos,
-    origenPrecio,
     precioPagadoCentavos,
     agregadoEn,
   ];
@@ -2774,15 +2587,6 @@ class $ItemsListaTable extends ItemsLista
         marcado.isAcceptableOrUnknown(data['marcado']!, _marcadoMeta),
       );
     }
-    if (data.containsKey('precio_estimado_centavos')) {
-      context.handle(
-        _precioEstimadoCentavosMeta,
-        precioEstimadoCentavos.isAcceptableOrUnknown(
-          data['precio_estimado_centavos']!,
-          _precioEstimadoCentavosMeta,
-        ),
-      );
-    }
     if (data.containsKey('precio_pagado_centavos')) {
       context.handle(
         _precioPagadoCentavosMeta,
@@ -2849,16 +2653,6 @@ class $ItemsListaTable extends ItemsLista
         DriftSqlType.bool,
         data['${effectivePrefix}marcado'],
       )!,
-      precioEstimadoCentavos: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}precio_estimado_centavos'],
-      ),
-      origenPrecio: $ItemsListaTable.$converterorigenPrecion.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}origen_precio'],
-        ),
-      ),
       precioPagadoCentavos: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}precio_pagado_centavos'],
@@ -2879,14 +2673,6 @@ class $ItemsListaTable extends ItemsLista
       const EnumNameConverter<Unidad>(Unidad.values);
   static JsonTypeConverter2<Categoria, String, String> $convertercategoria =
       const EnumNameConverter<Categoria>(Categoria.values);
-  static JsonTypeConverter2<OrigenPrecio, String, String>
-  $converterorigenPrecio = const EnumNameConverter<OrigenPrecio>(
-    OrigenPrecio.values,
-  );
-  static JsonTypeConverter2<OrigenPrecio?, String?, String?>
-  $converterorigenPrecion = JsonTypeConverter2.asNullable(
-    $converterorigenPrecio,
-  );
 }
 
 class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
@@ -2903,8 +2689,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
   final Categoria categoria;
   final int orden;
   final bool marcado;
-  final int? precioEstimadoCentavos;
-  final OrigenPrecio? origenPrecio;
   final int? precioPagadoCentavos;
   final DateTime agregadoEn;
   const ItemListaFila({
@@ -2917,8 +2701,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     required this.categoria,
     required this.orden,
     required this.marcado,
-    this.precioEstimadoCentavos,
-    this.origenPrecio,
     this.precioPagadoCentavos,
     required this.agregadoEn,
   });
@@ -2944,14 +2726,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     }
     map['orden'] = Variable<int>(orden);
     map['marcado'] = Variable<bool>(marcado);
-    if (!nullToAbsent || precioEstimadoCentavos != null) {
-      map['precio_estimado_centavos'] = Variable<int>(precioEstimadoCentavos);
-    }
-    if (!nullToAbsent || origenPrecio != null) {
-      map['origen_precio'] = Variable<String>(
-        $ItemsListaTable.$converterorigenPrecion.toSql(origenPrecio),
-      );
-    }
     if (!nullToAbsent || precioPagadoCentavos != null) {
       map['precio_pagado_centavos'] = Variable<int>(precioPagadoCentavos);
     }
@@ -2972,12 +2746,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
       categoria: Value(categoria),
       orden: Value(orden),
       marcado: Value(marcado),
-      precioEstimadoCentavos: precioEstimadoCentavos == null && nullToAbsent
-          ? const Value.absent()
-          : Value(precioEstimadoCentavos),
-      origenPrecio: origenPrecio == null && nullToAbsent
-          ? const Value.absent()
-          : Value(origenPrecio),
       precioPagadoCentavos: precioPagadoCentavos == null && nullToAbsent
           ? const Value.absent()
           : Value(precioPagadoCentavos),
@@ -3004,12 +2772,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
       ),
       orden: serializer.fromJson<int>(json['orden']),
       marcado: serializer.fromJson<bool>(json['marcado']),
-      precioEstimadoCentavos: serializer.fromJson<int?>(
-        json['precioEstimadoCentavos'],
-      ),
-      origenPrecio: $ItemsListaTable.$converterorigenPrecion.fromJson(
-        serializer.fromJson<String?>(json['origenPrecio']),
-      ),
       precioPagadoCentavos: serializer.fromJson<int?>(
         json['precioPagadoCentavos'],
       ),
@@ -3033,10 +2795,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
       ),
       'orden': serializer.toJson<int>(orden),
       'marcado': serializer.toJson<bool>(marcado),
-      'precioEstimadoCentavos': serializer.toJson<int?>(precioEstimadoCentavos),
-      'origenPrecio': serializer.toJson<String?>(
-        $ItemsListaTable.$converterorigenPrecion.toJson(origenPrecio),
-      ),
       'precioPagadoCentavos': serializer.toJson<int?>(precioPagadoCentavos),
       'agregadoEn': serializer.toJson<DateTime>(agregadoEn),
     };
@@ -3052,8 +2810,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     Categoria? categoria,
     int? orden,
     bool? marcado,
-    Value<int?> precioEstimadoCentavos = const Value.absent(),
-    Value<OrigenPrecio?> origenPrecio = const Value.absent(),
     Value<int?> precioPagadoCentavos = const Value.absent(),
     DateTime? agregadoEn,
   }) => ItemListaFila(
@@ -3066,10 +2822,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     categoria: categoria ?? this.categoria,
     orden: orden ?? this.orden,
     marcado: marcado ?? this.marcado,
-    precioEstimadoCentavos: precioEstimadoCentavos.present
-        ? precioEstimadoCentavos.value
-        : this.precioEstimadoCentavos,
-    origenPrecio: origenPrecio.present ? origenPrecio.value : this.origenPrecio,
     precioPagadoCentavos: precioPagadoCentavos.present
         ? precioPagadoCentavos.value
         : this.precioPagadoCentavos,
@@ -3092,12 +2844,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
       categoria: data.categoria.present ? data.categoria.value : this.categoria,
       orden: data.orden.present ? data.orden.value : this.orden,
       marcado: data.marcado.present ? data.marcado.value : this.marcado,
-      precioEstimadoCentavos: data.precioEstimadoCentavos.present
-          ? data.precioEstimadoCentavos.value
-          : this.precioEstimadoCentavos,
-      origenPrecio: data.origenPrecio.present
-          ? data.origenPrecio.value
-          : this.origenPrecio,
       precioPagadoCentavos: data.precioPagadoCentavos.present
           ? data.precioPagadoCentavos.value
           : this.precioPagadoCentavos,
@@ -3119,8 +2865,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
           ..write('categoria: $categoria, ')
           ..write('orden: $orden, ')
           ..write('marcado: $marcado, ')
-          ..write('precioEstimadoCentavos: $precioEstimadoCentavos, ')
-          ..write('origenPrecio: $origenPrecio, ')
           ..write('precioPagadoCentavos: $precioPagadoCentavos, ')
           ..write('agregadoEn: $agregadoEn')
           ..write(')'))
@@ -3138,8 +2882,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     categoria,
     orden,
     marcado,
-    precioEstimadoCentavos,
-    origenPrecio,
     precioPagadoCentavos,
     agregadoEn,
   );
@@ -3156,8 +2898,6 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
           other.categoria == this.categoria &&
           other.orden == this.orden &&
           other.marcado == this.marcado &&
-          other.precioEstimadoCentavos == this.precioEstimadoCentavos &&
-          other.origenPrecio == this.origenPrecio &&
           other.precioPagadoCentavos == this.precioPagadoCentavos &&
           other.agregadoEn == this.agregadoEn);
 }
@@ -3172,8 +2912,6 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
   final Value<Categoria> categoria;
   final Value<int> orden;
   final Value<bool> marcado;
-  final Value<int?> precioEstimadoCentavos;
-  final Value<OrigenPrecio?> origenPrecio;
   final Value<int?> precioPagadoCentavos;
   final Value<DateTime> agregadoEn;
   const ItemsListaCompanion({
@@ -3186,8 +2924,6 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     this.categoria = const Value.absent(),
     this.orden = const Value.absent(),
     this.marcado = const Value.absent(),
-    this.precioEstimadoCentavos = const Value.absent(),
-    this.origenPrecio = const Value.absent(),
     this.precioPagadoCentavos = const Value.absent(),
     this.agregadoEn = const Value.absent(),
   });
@@ -3201,8 +2937,6 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     required Categoria categoria,
     required int orden,
     this.marcado = const Value.absent(),
-    this.precioEstimadoCentavos = const Value.absent(),
-    this.origenPrecio = const Value.absent(),
     this.precioPagadoCentavos = const Value.absent(),
     required DateTime agregadoEn,
   }) : listaId = Value(listaId),
@@ -3222,8 +2956,6 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     Expression<String>? categoria,
     Expression<int>? orden,
     Expression<bool>? marcado,
-    Expression<int>? precioEstimadoCentavos,
-    Expression<String>? origenPrecio,
     Expression<int>? precioPagadoCentavos,
     Expression<DateTime>? agregadoEn,
   }) {
@@ -3237,9 +2969,6 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
       if (categoria != null) 'categoria': categoria,
       if (orden != null) 'orden': orden,
       if (marcado != null) 'marcado': marcado,
-      if (precioEstimadoCentavos != null)
-        'precio_estimado_centavos': precioEstimadoCentavos,
-      if (origenPrecio != null) 'origen_precio': origenPrecio,
       if (precioPagadoCentavos != null)
         'precio_pagado_centavos': precioPagadoCentavos,
       if (agregadoEn != null) 'agregado_en': agregadoEn,
@@ -3256,8 +2985,6 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     Value<Categoria>? categoria,
     Value<int>? orden,
     Value<bool>? marcado,
-    Value<int?>? precioEstimadoCentavos,
-    Value<OrigenPrecio?>? origenPrecio,
     Value<int?>? precioPagadoCentavos,
     Value<DateTime>? agregadoEn,
   }) {
@@ -3271,9 +2998,6 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
       categoria: categoria ?? this.categoria,
       orden: orden ?? this.orden,
       marcado: marcado ?? this.marcado,
-      precioEstimadoCentavos:
-          precioEstimadoCentavos ?? this.precioEstimadoCentavos,
-      origenPrecio: origenPrecio ?? this.origenPrecio,
       precioPagadoCentavos: precioPagadoCentavos ?? this.precioPagadoCentavos,
       agregadoEn: agregadoEn ?? this.agregadoEn,
     );
@@ -3313,16 +3037,6 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     if (marcado.present) {
       map['marcado'] = Variable<bool>(marcado.value);
     }
-    if (precioEstimadoCentavos.present) {
-      map['precio_estimado_centavos'] = Variable<int>(
-        precioEstimadoCentavos.value,
-      );
-    }
-    if (origenPrecio.present) {
-      map['origen_precio'] = Variable<String>(
-        $ItemsListaTable.$converterorigenPrecion.toSql(origenPrecio.value),
-      );
-    }
     if (precioPagadoCentavos.present) {
       map['precio_pagado_centavos'] = Variable<int>(precioPagadoCentavos.value);
     }
@@ -3344,10 +3058,384 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
           ..write('categoria: $categoria, ')
           ..write('orden: $orden, ')
           ..write('marcado: $marcado, ')
-          ..write('precioEstimadoCentavos: $precioEstimadoCentavos, ')
-          ..write('origenPrecio: $origenPrecio, ')
           ..write('precioPagadoCentavos: $precioPagadoCentavos, ')
           ..write('agregadoEn: $agregadoEn')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ResumenesCompraTable extends ResumenesCompra
+    with TableInfo<$ResumenesCompraTable, ResumenCompraFila> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ResumenesCompraTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nombreListaMeta = const VerificationMeta(
+    'nombreLista',
+  );
+  @override
+  late final GeneratedColumn<String> nombreLista = GeneratedColumn<String>(
+    'nombre_lista',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gastadoCentavosMeta = const VerificationMeta(
+    'gastadoCentavos',
+  );
+  @override
+  late final GeneratedColumn<int> gastadoCentavos = GeneratedColumn<int>(
+    'gastado_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _presupuestoCentavosMeta =
+      const VerificationMeta('presupuestoCentavos');
+  @override
+  late final GeneratedColumn<int> presupuestoCentavos = GeneratedColumn<int>(
+    'presupuesto_centavos',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fechaMeta = const VerificationMeta('fecha');
+  @override
+  late final GeneratedColumn<DateTime> fecha = GeneratedColumn<DateTime>(
+    'fecha',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nombreLista,
+    gastadoCentavos,
+    presupuestoCentavos,
+    fecha,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'resumenes_compra';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ResumenCompraFila> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nombre_lista')) {
+      context.handle(
+        _nombreListaMeta,
+        nombreLista.isAcceptableOrUnknown(
+          data['nombre_lista']!,
+          _nombreListaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_nombreListaMeta);
+    }
+    if (data.containsKey('gastado_centavos')) {
+      context.handle(
+        _gastadoCentavosMeta,
+        gastadoCentavos.isAcceptableOrUnknown(
+          data['gastado_centavos']!,
+          _gastadoCentavosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_gastadoCentavosMeta);
+    }
+    if (data.containsKey('presupuesto_centavos')) {
+      context.handle(
+        _presupuestoCentavosMeta,
+        presupuestoCentavos.isAcceptableOrUnknown(
+          data['presupuesto_centavos']!,
+          _presupuestoCentavosMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fecha')) {
+      context.handle(
+        _fechaMeta,
+        fecha.isAcceptableOrUnknown(data['fecha']!, _fechaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fechaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ResumenCompraFila map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ResumenCompraFila(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nombreLista: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nombre_lista'],
+      )!,
+      gastadoCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}gastado_centavos'],
+      )!,
+      presupuestoCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}presupuesto_centavos'],
+      ),
+      fecha: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fecha'],
+      )!,
+    );
+  }
+
+  @override
+  $ResumenesCompraTable createAlias(String alias) {
+    return $ResumenesCompraTable(attachedDatabase, alias);
+  }
+}
+
+class ResumenCompraFila extends DataClass
+    implements Insertable<ResumenCompraFila> {
+  final int id;
+  final String nombreLista;
+  final int gastadoCentavos;
+  final int? presupuestoCentavos;
+  final DateTime fecha;
+  const ResumenCompraFila({
+    required this.id,
+    required this.nombreLista,
+    required this.gastadoCentavos,
+    this.presupuestoCentavos,
+    required this.fecha,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nombre_lista'] = Variable<String>(nombreLista);
+    map['gastado_centavos'] = Variable<int>(gastadoCentavos);
+    if (!nullToAbsent || presupuestoCentavos != null) {
+      map['presupuesto_centavos'] = Variable<int>(presupuestoCentavos);
+    }
+    map['fecha'] = Variable<DateTime>(fecha);
+    return map;
+  }
+
+  ResumenesCompraCompanion toCompanion(bool nullToAbsent) {
+    return ResumenesCompraCompanion(
+      id: Value(id),
+      nombreLista: Value(nombreLista),
+      gastadoCentavos: Value(gastadoCentavos),
+      presupuestoCentavos: presupuestoCentavos == null && nullToAbsent
+          ? const Value.absent()
+          : Value(presupuestoCentavos),
+      fecha: Value(fecha),
+    );
+  }
+
+  factory ResumenCompraFila.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ResumenCompraFila(
+      id: serializer.fromJson<int>(json['id']),
+      nombreLista: serializer.fromJson<String>(json['nombreLista']),
+      gastadoCentavos: serializer.fromJson<int>(json['gastadoCentavos']),
+      presupuestoCentavos: serializer.fromJson<int?>(
+        json['presupuestoCentavos'],
+      ),
+      fecha: serializer.fromJson<DateTime>(json['fecha']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nombreLista': serializer.toJson<String>(nombreLista),
+      'gastadoCentavos': serializer.toJson<int>(gastadoCentavos),
+      'presupuestoCentavos': serializer.toJson<int?>(presupuestoCentavos),
+      'fecha': serializer.toJson<DateTime>(fecha),
+    };
+  }
+
+  ResumenCompraFila copyWith({
+    int? id,
+    String? nombreLista,
+    int? gastadoCentavos,
+    Value<int?> presupuestoCentavos = const Value.absent(),
+    DateTime? fecha,
+  }) => ResumenCompraFila(
+    id: id ?? this.id,
+    nombreLista: nombreLista ?? this.nombreLista,
+    gastadoCentavos: gastadoCentavos ?? this.gastadoCentavos,
+    presupuestoCentavos: presupuestoCentavos.present
+        ? presupuestoCentavos.value
+        : this.presupuestoCentavos,
+    fecha: fecha ?? this.fecha,
+  );
+  ResumenCompraFila copyWithCompanion(ResumenesCompraCompanion data) {
+    return ResumenCompraFila(
+      id: data.id.present ? data.id.value : this.id,
+      nombreLista: data.nombreLista.present
+          ? data.nombreLista.value
+          : this.nombreLista,
+      gastadoCentavos: data.gastadoCentavos.present
+          ? data.gastadoCentavos.value
+          : this.gastadoCentavos,
+      presupuestoCentavos: data.presupuestoCentavos.present
+          ? data.presupuestoCentavos.value
+          : this.presupuestoCentavos,
+      fecha: data.fecha.present ? data.fecha.value : this.fecha,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResumenCompraFila(')
+          ..write('id: $id, ')
+          ..write('nombreLista: $nombreLista, ')
+          ..write('gastadoCentavos: $gastadoCentavos, ')
+          ..write('presupuestoCentavos: $presupuestoCentavos, ')
+          ..write('fecha: $fecha')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, nombreLista, gastadoCentavos, presupuestoCentavos, fecha);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ResumenCompraFila &&
+          other.id == this.id &&
+          other.nombreLista == this.nombreLista &&
+          other.gastadoCentavos == this.gastadoCentavos &&
+          other.presupuestoCentavos == this.presupuestoCentavos &&
+          other.fecha == this.fecha);
+}
+
+class ResumenesCompraCompanion extends UpdateCompanion<ResumenCompraFila> {
+  final Value<int> id;
+  final Value<String> nombreLista;
+  final Value<int> gastadoCentavos;
+  final Value<int?> presupuestoCentavos;
+  final Value<DateTime> fecha;
+  const ResumenesCompraCompanion({
+    this.id = const Value.absent(),
+    this.nombreLista = const Value.absent(),
+    this.gastadoCentavos = const Value.absent(),
+    this.presupuestoCentavos = const Value.absent(),
+    this.fecha = const Value.absent(),
+  });
+  ResumenesCompraCompanion.insert({
+    this.id = const Value.absent(),
+    required String nombreLista,
+    required int gastadoCentavos,
+    this.presupuestoCentavos = const Value.absent(),
+    required DateTime fecha,
+  }) : nombreLista = Value(nombreLista),
+       gastadoCentavos = Value(gastadoCentavos),
+       fecha = Value(fecha);
+  static Insertable<ResumenCompraFila> custom({
+    Expression<int>? id,
+    Expression<String>? nombreLista,
+    Expression<int>? gastadoCentavos,
+    Expression<int>? presupuestoCentavos,
+    Expression<DateTime>? fecha,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nombreLista != null) 'nombre_lista': nombreLista,
+      if (gastadoCentavos != null) 'gastado_centavos': gastadoCentavos,
+      if (presupuestoCentavos != null)
+        'presupuesto_centavos': presupuestoCentavos,
+      if (fecha != null) 'fecha': fecha,
+    });
+  }
+
+  ResumenesCompraCompanion copyWith({
+    Value<int>? id,
+    Value<String>? nombreLista,
+    Value<int>? gastadoCentavos,
+    Value<int?>? presupuestoCentavos,
+    Value<DateTime>? fecha,
+  }) {
+    return ResumenesCompraCompanion(
+      id: id ?? this.id,
+      nombreLista: nombreLista ?? this.nombreLista,
+      gastadoCentavos: gastadoCentavos ?? this.gastadoCentavos,
+      presupuestoCentavos: presupuestoCentavos ?? this.presupuestoCentavos,
+      fecha: fecha ?? this.fecha,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nombreLista.present) {
+      map['nombre_lista'] = Variable<String>(nombreLista.value);
+    }
+    if (gastadoCentavos.present) {
+      map['gastado_centavos'] = Variable<int>(gastadoCentavos.value);
+    }
+    if (presupuestoCentavos.present) {
+      map['presupuesto_centavos'] = Variable<int>(presupuestoCentavos.value);
+    }
+    if (fecha.present) {
+      map['fecha'] = Variable<DateTime>(fecha.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResumenesCompraCompanion(')
+          ..write('id: $id, ')
+          ..write('nombreLista: $nombreLista, ')
+          ..write('gastadoCentavos: $gastadoCentavos, ')
+          ..write('presupuestoCentavos: $presupuestoCentavos, ')
+          ..write('fecha: $fecha')
           ..write(')'))
         .toString();
   }
@@ -3365,6 +3453,9 @@ abstract class _$BaseDatos extends GeneratedDatabase {
   );
   late final $ListasTable listas = $ListasTable(this);
   late final $ItemsListaTable itemsLista = $ItemsListaTable(this);
+  late final $ResumenesCompraTable resumenesCompra = $ResumenesCompraTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3377,6 +3468,7 @@ abstract class _$BaseDatos extends GeneratedDatabase {
     historialPrecios,
     listas,
     itemsLista,
+    resumenesCompra,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5361,9 +5453,6 @@ typedef $$ListasTableCreateCompanionBuilder = ListasCompanion Function({
   Value<bool> archivada,
   required DateTime creadaEn,
   Value<DateTime?> archivadaEn,
-  Value<String?> grupoEnlace,
-  Value<String?> partesRecibidas,
-  Value<int?> totalPartes,
 });
 typedef $$ListasTableUpdateCompanionBuilder = ListasCompanion Function({
   Value<int> id,
@@ -5372,9 +5461,6 @@ typedef $$ListasTableUpdateCompanionBuilder = ListasCompanion Function({
   Value<bool> archivada,
   Value<DateTime> creadaEn,
   Value<DateTime?> archivadaEn,
-  Value<String?> grupoEnlace,
-  Value<String?> partesRecibidas,
-  Value<int?> totalPartes,
 });
 
 final class $$ListasTableReferences
@@ -5435,21 +5521,6 @@ class $$ListasTableFilterComposer extends Composer<_$BaseDatos, $ListasTable> {
 
   ColumnFilters<DateTime> get archivadaEn => $composableBuilder(
     column: $table.archivadaEn,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get grupoEnlace => $composableBuilder(
-    column: $table.grupoEnlace,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get partesRecibidas => $composableBuilder(
-    column: $table.partesRecibidas,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get totalPartes => $composableBuilder(
-    column: $table.totalPartes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5517,21 +5588,6 @@ class $$ListasTableOrderingComposer
     column: $table.archivadaEn,
     builder: (column) => ColumnOrderings(column),
   );
-
-  ColumnOrderings<String> get grupoEnlace => $composableBuilder(
-    column: $table.grupoEnlace,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get partesRecibidas => $composableBuilder(
-    column: $table.partesRecibidas,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get totalPartes => $composableBuilder(
-    column: $table.totalPartes,
-    builder: (column) => ColumnOrderings(column),
-  );
 }
 
 class $$ListasTableAnnotationComposer
@@ -5562,21 +5618,6 @@ class $$ListasTableAnnotationComposer
 
   GeneratedColumn<DateTime> get archivadaEn => $composableBuilder(
     column: $table.archivadaEn,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get grupoEnlace => $composableBuilder(
-    column: $table.grupoEnlace,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get partesRecibidas => $composableBuilder(
-    column: $table.partesRecibidas,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get totalPartes => $composableBuilder(
-    column: $table.totalPartes,
     builder: (column) => column,
   );
 
@@ -5640,9 +5681,6 @@ class $$ListasTableTableManager
                 Value<bool> archivada = const Value.absent(),
                 Value<DateTime> creadaEn = const Value.absent(),
                 Value<DateTime?> archivadaEn = const Value.absent(),
-                Value<String?> grupoEnlace = const Value.absent(),
-                Value<String?> partesRecibidas = const Value.absent(),
-                Value<int?> totalPartes = const Value.absent(),
               }) => ListasCompanion(
                 id: id,
                 nombre: nombre,
@@ -5650,9 +5688,6 @@ class $$ListasTableTableManager
                 archivada: archivada,
                 creadaEn: creadaEn,
                 archivadaEn: archivadaEn,
-                grupoEnlace: grupoEnlace,
-                partesRecibidas: partesRecibidas,
-                totalPartes: totalPartes,
               ),
           createCompanionCallback:
               ({
@@ -5662,9 +5697,6 @@ class $$ListasTableTableManager
                 Value<bool> archivada = const Value.absent(),
                 required DateTime creadaEn,
                 Value<DateTime?> archivadaEn = const Value.absent(),
-                Value<String?> grupoEnlace = const Value.absent(),
-                Value<String?> partesRecibidas = const Value.absent(),
-                Value<int?> totalPartes = const Value.absent(),
               }) => ListasCompanion.insert(
                 id: id,
                 nombre: nombre,
@@ -5672,9 +5704,6 @@ class $$ListasTableTableManager
                 archivada: archivada,
                 creadaEn: creadaEn,
                 archivadaEn: archivadaEn,
-                grupoEnlace: grupoEnlace,
-                partesRecibidas: partesRecibidas,
-                totalPartes: totalPartes,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -5739,8 +5768,6 @@ typedef $$ItemsListaTableCreateCompanionBuilder = ItemsListaCompanion Function({
   required Categoria categoria,
   required int orden,
   Value<bool> marcado,
-  Value<int?> precioEstimadoCentavos,
-  Value<OrigenPrecio?> origenPrecio,
   Value<int?> precioPagadoCentavos,
   required DateTime agregadoEn,
 });
@@ -5754,8 +5781,6 @@ typedef $$ItemsListaTableUpdateCompanionBuilder = ItemsListaCompanion Function({
   Value<Categoria> categoria,
   Value<int> orden,
   Value<bool> marcado,
-  Value<int?> precioEstimadoCentavos,
-  Value<OrigenPrecio?> origenPrecio,
   Value<int?> precioPagadoCentavos,
   Value<DateTime> agregadoEn,
 });
@@ -5843,17 +5868,6 @@ class $$ItemsListaTableFilterComposer
   ColumnFilters<bool> get marcado => $composableBuilder(
     column: $table.marcado,
     builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get precioEstimadoCentavos => $composableBuilder(
-    column: $table.precioEstimadoCentavos,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<OrigenPrecio?, OrigenPrecio, String>
-  get origenPrecio => $composableBuilder(
-    column: $table.origenPrecio,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<int> get precioPagadoCentavos => $composableBuilder(
@@ -5957,16 +5971,6 @@ class $$ItemsListaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get precioEstimadoCentavos => $composableBuilder(
-    column: $table.precioEstimadoCentavos,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get origenPrecio => $composableBuilder(
-    column: $table.origenPrecio,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get precioPagadoCentavos => $composableBuilder(
     column: $table.precioPagadoCentavos,
     builder: (column) => ColumnOrderings(column),
@@ -6057,17 +6061,6 @@ class $$ItemsListaTableAnnotationComposer
 
   GeneratedColumn<bool> get marcado =>
       $composableBuilder(column: $table.marcado, builder: (column) => column);
-
-  GeneratedColumn<int> get precioEstimadoCentavos => $composableBuilder(
-    column: $table.precioEstimadoCentavos,
-    builder: (column) => column,
-  );
-
-  GeneratedColumnWithTypeConverter<OrigenPrecio?, String> get origenPrecio =>
-      $composableBuilder(
-        column: $table.origenPrecio,
-        builder: (column) => column,
-      );
 
   GeneratedColumn<int> get precioPagadoCentavos => $composableBuilder(
     column: $table.precioPagadoCentavos,
@@ -6163,8 +6156,6 @@ class $$ItemsListaTableTableManager
                 Value<Categoria> categoria = const Value.absent(),
                 Value<int> orden = const Value.absent(),
                 Value<bool> marcado = const Value.absent(),
-                Value<int?> precioEstimadoCentavos = const Value.absent(),
-                Value<OrigenPrecio?> origenPrecio = const Value.absent(),
                 Value<int?> precioPagadoCentavos = const Value.absent(),
                 Value<DateTime> agregadoEn = const Value.absent(),
               }) => ItemsListaCompanion(
@@ -6177,8 +6168,6 @@ class $$ItemsListaTableTableManager
                 categoria: categoria,
                 orden: orden,
                 marcado: marcado,
-                precioEstimadoCentavos: precioEstimadoCentavos,
-                origenPrecio: origenPrecio,
                 precioPagadoCentavos: precioPagadoCentavos,
                 agregadoEn: agregadoEn,
               ),
@@ -6193,8 +6182,6 @@ class $$ItemsListaTableTableManager
                 required Categoria categoria,
                 required int orden,
                 Value<bool> marcado = const Value.absent(),
-                Value<int?> precioEstimadoCentavos = const Value.absent(),
-                Value<OrigenPrecio?> origenPrecio = const Value.absent(),
                 Value<int?> precioPagadoCentavos = const Value.absent(),
                 required DateTime agregadoEn,
               }) => ItemsListaCompanion.insert(
@@ -6207,8 +6194,6 @@ class $$ItemsListaTableTableManager
                 categoria: categoria,
                 orden: orden,
                 marcado: marcado,
-                precioEstimadoCentavos: precioEstimadoCentavos,
-                origenPrecio: origenPrecio,
                 precioPagadoCentavos: precioPagadoCentavos,
                 agregadoEn: agregadoEn,
               ),
@@ -6288,6 +6273,221 @@ typedef $$ItemsListaTableProcessedTableManager =
       ItemListaFila,
       PrefetchHooks Function({bool listaId, bool productoId})
     >;
+typedef $$ResumenesCompraTableCreateCompanionBuilder =
+    ResumenesCompraCompanion Function({
+      Value<int> id,
+      required String nombreLista,
+      required int gastadoCentavos,
+      Value<int?> presupuestoCentavos,
+      required DateTime fecha,
+    });
+typedef $$ResumenesCompraTableUpdateCompanionBuilder =
+    ResumenesCompraCompanion Function({
+      Value<int> id,
+      Value<String> nombreLista,
+      Value<int> gastadoCentavos,
+      Value<int?> presupuestoCentavos,
+      Value<DateTime> fecha,
+    });
+
+class $$ResumenesCompraTableFilterComposer
+    extends Composer<_$BaseDatos, $ResumenesCompraTable> {
+  $$ResumenesCompraTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nombreLista => $composableBuilder(
+    column: $table.nombreLista,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get gastadoCentavos => $composableBuilder(
+    column: $table.gastadoCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get presupuestoCentavos => $composableBuilder(
+    column: $table.presupuestoCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ResumenesCompraTableOrderingComposer
+    extends Composer<_$BaseDatos, $ResumenesCompraTable> {
+  $$ResumenesCompraTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nombreLista => $composableBuilder(
+    column: $table.nombreLista,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get gastadoCentavos => $composableBuilder(
+    column: $table.gastadoCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get presupuestoCentavos => $composableBuilder(
+    column: $table.presupuestoCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ResumenesCompraTableAnnotationComposer
+    extends Composer<_$BaseDatos, $ResumenesCompraTable> {
+  $$ResumenesCompraTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nombreLista => $composableBuilder(
+    column: $table.nombreLista,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get gastadoCentavos => $composableBuilder(
+    column: $table.gastadoCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get presupuestoCentavos => $composableBuilder(
+    column: $table.presupuestoCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get fecha =>
+      $composableBuilder(column: $table.fecha, builder: (column) => column);
+}
+
+class $$ResumenesCompraTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $ResumenesCompraTable,
+          ResumenCompraFila,
+          $$ResumenesCompraTableFilterComposer,
+          $$ResumenesCompraTableOrderingComposer,
+          $$ResumenesCompraTableAnnotationComposer,
+          $$ResumenesCompraTableCreateCompanionBuilder,
+          $$ResumenesCompraTableUpdateCompanionBuilder,
+          (
+            ResumenCompraFila,
+            BaseReferences<
+              _$BaseDatos,
+              $ResumenesCompraTable,
+              ResumenCompraFila
+            >,
+          ),
+          ResumenCompraFila,
+          PrefetchHooks Function()
+        > {
+  $$ResumenesCompraTableTableManager(
+    _$BaseDatos db,
+    $ResumenesCompraTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ResumenesCompraTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ResumenesCompraTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ResumenesCompraTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> nombreLista = const Value.absent(),
+                Value<int> gastadoCentavos = const Value.absent(),
+                Value<int?> presupuestoCentavos = const Value.absent(),
+                Value<DateTime> fecha = const Value.absent(),
+              }) => ResumenesCompraCompanion(
+                id: id,
+                nombreLista: nombreLista,
+                gastadoCentavos: gastadoCentavos,
+                presupuestoCentavos: presupuestoCentavos,
+                fecha: fecha,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String nombreLista,
+                required int gastadoCentavos,
+                Value<int?> presupuestoCentavos = const Value.absent(),
+                required DateTime fecha,
+              }) => ResumenesCompraCompanion.insert(
+                id: id,
+                nombreLista: nombreLista,
+                gastadoCentavos: gastadoCentavos,
+                presupuestoCentavos: presupuestoCentavos,
+                fecha: fecha,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ResumenesCompraTable, ResumenCompraFila>(table),
+                  BaseReferences<
+                    _$BaseDatos,
+                    $ResumenesCompraTable,
+                    ResumenCompraFila
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ResumenesCompraTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $ResumenesCompraTable,
+      ResumenCompraFila,
+      $$ResumenesCompraTableFilterComposer,
+      $$ResumenesCompraTableOrderingComposer,
+      $$ResumenesCompraTableAnnotationComposer,
+      $$ResumenesCompraTableCreateCompanionBuilder,
+      $$ResumenesCompraTableUpdateCompanionBuilder,
+      (
+        ResumenCompraFila,
+        BaseReferences<_$BaseDatos, $ResumenesCompraTable, ResumenCompraFila>,
+      ),
+      ResumenCompraFila,
+      PrefetchHooks Function()
+    >;
 
 class $BaseDatosManager {
   final _$BaseDatos _db;
@@ -6306,4 +6506,6 @@ class $BaseDatosManager {
       $$ListasTableTableManager(_db, _db.listas);
   $$ItemsListaTableTableManager get itemsLista =>
       $$ItemsListaTableTableManager(_db, _db.itemsLista);
+  $$ResumenesCompraTableTableManager get resumenesCompra =>
+      $$ResumenesCompraTableTableManager(_db, _db.resumenesCompra);
 }

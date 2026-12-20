@@ -4,6 +4,34 @@ import 'package:listadecompras/domain/valores/dinero.dart';
 import 'package:listadecompras/domain/valores/moneda.dart';
 
 void main() {
+  group('RN-50 · Moneda de la app', () {
+    final dolar = (Moneda.desdeTexto(r'US$') as Exito<Moneda>).valor;
+
+    test('el lempira (L) es el símbolo por defecto', () {
+      expect(Moneda.defecto.simbolo, 'L');
+    });
+
+    test('solo cambia el símbolo y no el monto', () {
+      const monto = Dinero(125000);
+      expect(monto.centavos, 125000);
+      expect(monto.formatear(Moneda.defecto), 'L 1,250.00');
+      expect(monto.formatear(dolar), r'US$ 1,250.00');
+    });
+
+    test('el símbolo se escribe: de 1 a 4 caracteres sin espacios ni '
+        'números', () {
+      for (final valido in ['L', r'$', 'Q', r'C$', '₡', 'Lps', ' € ']) {
+        expect(Moneda.desdeTexto(valido), isA<Exito<Moneda>>(), reason: valido);
+      }
+      expect((Moneda.desdeTexto(' € ') as Exito<Moneda>).valor.simbolo, '€');
+      for (final invalido in ['', '   ', 'Lempi', 'L 1', 'US D', 'L2']) {
+        final r = Moneda.desdeTexto(invalido);
+        expect(r, isA<Fallo<Moneda>>(), reason: invalido);
+        expect((r as Fallo<Moneda>).mensaje, Moneda.avisoSimbolo);
+      }
+    });
+  });
+
   group('RN-04 · Dinero en centavos', () {
     test('L 98.50 se guarda como 9850', () {
       final r = Dinero.desdeTexto('98.50');
@@ -35,15 +63,19 @@ void main() {
 
   group('RN-53 · Formato de montos', () {
     test('símbolo, espacio, coma de miles y 2 decimales', () {
-      expect(const Dinero(125000).formatear(Moneda.hnl), 'L 1,250.00');
-      expect(const Dinero(9800).formatear(Moneda.hnl), 'L 98.00');
-      expect(const Dinero(380).formatear(Moneda.usd), r'US$ 3.80');
-      expect(const Dinero(99999999).formatear(Moneda.hnl), 'L 999,999.99');
-      expect(const Dinero(5).formatear(Moneda.hnl), 'L 0.05');
+      expect(const Dinero(125000).formatear(Moneda.defecto), 'L 1,250.00');
+      expect(const Dinero(9800).formatear(Moneda.defecto), 'L 98.00');
+      expect(
+        const Dinero(380)
+            .formatear((Moneda.desdeTexto(r'US$') as Exito<Moneda>).valor),
+        r'US$ 3.80',
+      );
+      expect(const Dinero(99999999).formatear(Moneda.defecto), 'L 999,999.99');
+      expect(const Dinero(5).formatear(Moneda.defecto), 'L 0.05');
     });
 
     test('un monto negativo se muestra sin signo', () {
-      expect(const Dinero(-15000).formatear(Moneda.hnl), 'L 150.00');
+      expect(const Dinero(-15000).formatear(Moneda.defecto), 'L 150.00');
     });
 
     test('el campo muestra siempre 2 decimales: "110" → "110.00"', () {

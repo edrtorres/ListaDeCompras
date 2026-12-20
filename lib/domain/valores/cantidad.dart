@@ -23,7 +23,8 @@ final class Cantidad implements Comparable<Cantidad> {
     if (milesimas == null) {
       return Fallo(
         admiteDecimales
-            ? 'Escribe una cantidad válida, con hasta 3 decimales'
+            ? 'Escribe una cantidad válida, con hasta '
+                  '${ValoresConfigurables.maxDecimalesCantidad} decimales'
             : 'Escribe una cantidad válida',
       );
     }
@@ -33,7 +34,11 @@ final class Cantidad implements Comparable<Cantidad> {
     }
     if (milesimas < ValoresConfigurables.cantidadMin ||
         milesimas > ValoresConfigurables.maxCantidadMilesimas) {
-      return const Fallo('La cantidad debe estar entre 0.001 y 999');
+      return Fallo(
+        'La cantidad debe estar entre '
+        '${const Cantidad(ValoresConfigurables.cantidadMin).formatear()} y '
+        '${const Cantidad(ValoresConfigurables.maxCantidadMilesimas).formatear()}',
+      );
     }
     return Exito(Cantidad(milesimas));
   }

@@ -10,6 +10,7 @@ import '../../domain/entidades/item_lista.dart';
 import '../../domain/entidades/lista.dart';
 import '../../domain/reglas/orden_lista.dart';
 import '../../domain/reglas/resumen_lista.dart';
+import '../../domain/reglas/archivo_lista.dart';
 import '../../domain/valores/moneda.dart';
 import '../../domain/valores/nombre.dart';
 import '../comun/barra_progreso.dart';
@@ -19,6 +20,8 @@ import '../comun/entrada_animada.dart';
 import '../comun/estado_vacio.dart';
 import '../comun/fondo_app.dart';
 import '../comun/tarjeta.dart';
+import '../comparar/pantalla_comparar.dart';
+import '../compra/pantalla_compra.dart';
 import '../tema/fuentes.dart';
 import '../tema/tema_app.dart';
 import 'fila_producto.dart';
@@ -69,7 +72,7 @@ class PantallaLista extends ConsumerWidget {
   }
 }
 
-enum _Accion { renombrar, actualizarPrecios, terminar, eliminar }
+enum _Accion { renombrar, compartir, terminar, eliminar }
 
 enum _Terminar { pasarPendientes, archivarAsi }
 
@@ -100,19 +103,6 @@ class _Contenido extends ConsumerWidget {
     if (r case Fallo(:final mensaje) when context.mounted) {
       mostrarAviso(context, mensaje);
     }
-  }
-
-  /// RN-25: "Actualizar precios desde el catálogo".
-  Future<void> _actualizarPrecios(BuildContext context, WidgetRef ref) async {
-    final cambiados = await ref
-        .read(casosListasProvider)
-        .actualizarPreciosDesdeCatalogo(_id);
-    if (!context.mounted) return;
-    mostrarAviso(context, switch (cambiados) {
-      0 => 'Los precios del catálogo ya estaban al día',
-      1 => 'Se actualizó 1 precio',
-      _ => 'Se actualizaron $cambiados precios',
-    });
   }
 
   /// RN-15: "Terminar compra". Con pendientes, pregunta si pasarlos a una
@@ -190,6 +180,44 @@ class _Contenido extends ConsumerWidget {
     }
   }
 
+  /// RN-60 a RN-63: comparte la lista como archivo. Si tiene más productos
+  /// de los que caben, avisa y ofrece compartir solo los pendientes; nunca
+  /// la recorta sin avisar.
+  Future<void> _compartir(BuildContext context, WidgetRef ref) async {
+    var soloPendientes = false;
+    switch (ArchivoLista.revisar(lista)) {
+      case NoSePuedeCompartir(:final mensaje):
+        mostrarAviso(context, mensaje);
+        return;
+      case CompartirSoloPendientes(:final aviso, :final pendientes):
+        final ok = await confirmar(
+          context,
+          titulo: 'Compartir lista',
+          mensaje: aviso,
+          aceptar: pendientes == 1
+              ? 'Compartir el pendiente'
+              : 'Compartir los $pendientes pendientes',
+        );
+        if (!ok || !context.mounted) return;
+        soloPendientes = true;
+      case CompartirTodo():
+    }
+
+    // RN-61: el archivo se envía con el menú Compartir de Android.
+    switch (ArchivoLista.codificar(lista, soloPendientes: soloPendientes)) {
+      case Fallo(:final mensaje):
+        if (context.mounted) mostrarAviso(context, mensaje);
+      case Exito(:final valor):
+        try {
+          await ref.read(repositorioArchivosProvider).compartir(valor);
+        } catch (_) {
+          if (context.mounted) {
+            mostrarAviso(context, 'No se pudo abrir el menú Compartir');
+          }
+        }
+    }
+  }
+
   /// RN-15: borrar pide confirmación y no se puede deshacer.
   Future<void> _eliminar(BuildContext context, WidgetRef ref) async {
     final ok = await confirmar(
@@ -237,10 +265,7 @@ class _Contenido extends ConsumerWidget {
                     icon: const Icon(Icons.more_vert_rounded),
                     onSelected: (accion) => switch (accion) {
                       _Accion.renombrar => _renombrar(context, ref),
-                      _Accion.actualizarPrecios => _actualizarPrecios(
-                        context,
-                        ref,
-                      ),
+                      _Accion.compartir => _compartir(context, ref),
                       _Accion.terminar => _terminar(context, ref),
                       _Accion.eliminar => _eliminar(context, ref),
                     },
@@ -251,8 +276,8 @@ class _Contenido extends ConsumerWidget {
                           child: Text('Cambiar nombre'),
                         ),
                         PopupMenuItem(
-                          value: _Accion.actualizarPrecios,
-                          child: Text('Actualizar precios desde el catálogo'),
+                          value: _Accion.compartir,
+                          child: Text('Compartir lista'),
                         ),
                         PopupMenuItem(
                           value: _Accion.terminar,
@@ -307,6 +332,34 @@ class _Contenido extends ConsumerWidget {
                   retraso: const Duration(milliseconds: 100),
                   child: _TarjetaResumen(resumen: resumen, moneda: moneda),
                 ),
+                if (!_archivada && !resumen.vacia) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PantallaCompra(listaId: _id),
+                        ),
+                      ),
+                      icon: const Icon(Icons.shopping_cart_outlined),
+                      label: const Text('Modo compra'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PantallaComparar(lista: lista),
+                        ),
+                      ),
+                      icon: const Icon(Icons.compare_arrows_rounded),
+                      label: const Text('Ver dónde sale más barato'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

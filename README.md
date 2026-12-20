@@ -2,6 +2,9 @@
 
 App Android en Flutter para Honduras. Paquete: `hn.quasar504.listadecompras`.
 
+- Página: https://edrtorres.github.io/ListaDeCompras/
+- Política de privacidad: https://edrtorres.github.io/ListaDeCompras/politica-de-privacidad.html
+
 ## Capas (Clean Architecture)
 
 ```

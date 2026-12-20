@@ -24,21 +24,16 @@ void main() {
       expect(ValoresConfigurables.categoriasValidas.last, Categoria.otros);
     });
 
-    test('RN-50 · lempira por defecto y símbolos de RN-53', () {
-      expect(ValoresConfigurables.monedaDefecto, Moneda.hnl);
-      expect(Moneda.values.map((m) => '${m.codigo}:${m.simbolo}'), [
-        'HNL:L',
-        r'USD:US$',
-        'GTQ:Q',
-        r'NIO:C$',
-        'CRC:₡',
-      ]);
-      expect(Moneda.desdeCodigo('USD'), Moneda.usd);
-      expect(Moneda.desdeCodigo('EUR'), isNull);
+    test('RN-50 · lempira por defecto y símbolo de hasta 4 caracteres', () {
+      expect(ValoresConfigurables.simboloDefecto, 'L');
+      expect(ValoresConfigurables.largoMaxSimbolo, 4);
+      expect(Moneda.defecto.simbolo, ValoresConfigurables.simboloDefecto);
     });
 
-    test('el alfabeto del id de grupo es base64url (RN-62)', () {
-      expect(ValoresConfigurables.alfabetoIdGrupo.length, 64);
+    test('RN-61 y RN-62 · archivo compartido', () {
+      expect(ValoresConfigurables.versionArchivo, 1);
+      expect(ValoresConfigurables.maxProductosArchivo, 150);
+      expect(ValoresConfigurables.maxTamanoArchivo, 100 * 1024);
     });
   });
 }

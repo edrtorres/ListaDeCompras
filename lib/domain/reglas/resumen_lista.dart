@@ -1,6 +1,5 @@
 import '../entidades/item_lista.dart';
 import '../valores/dinero.dart';
-import 'calculo_precios.dart';
 
 /// Lo que se muestra de una lista: progreso y total estimado (RN-13, RN-14).
 final class ResumenLista {
@@ -17,12 +16,11 @@ final class ResumenLista {
     var total = Dinero.cero;
     for (final item in items) {
       if (item.marcado) marcados++;
-      final precio = item.precioEstimado;
-      if (precio == null) {
+      final costo = item.costoEstimado;
+      if (costo == null) {
         sinPrecio++;
       } else {
-        // RN-55: el total suma los costos ya redondeados de cada producto.
-        total += CalculoPrecios.costo(precio, item.cantidad);
+        total += costo;
       }
     }
     return ResumenLista(

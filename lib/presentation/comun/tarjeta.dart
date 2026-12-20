@@ -10,12 +10,14 @@ class Tarjeta extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.radio = 18,
     this.conBorde = false,
+    this.onTap,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radio;
   final bool conBorde;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,14 @@ class Tarjeta extends StatelessWidget {
         border: conBorde ? Border.all(color: esquema.outlineVariant) : null,
         boxShadow: context.coloresApp.sombraTarjeta,
       ),
-      child: Padding(padding: padding, child: child),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(radio),
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
     );
   }
 }

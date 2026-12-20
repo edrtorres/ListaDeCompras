@@ -1,7 +1,7 @@
+import '../reglas/aviso_unidad.dart';
 import '../valores/cantidad.dart';
 import '../valores/categoria.dart';
 import '../valores/dinero.dart';
-import '../valores/origen_precio.dart';
 import '../valores/unidad.dart';
 
 /// Un producto dentro de una lista (RN-20 a RN-28).
@@ -17,9 +17,9 @@ final class ItemLista {
     required this.orden,
     required this.marcado,
     required this.agregadoEn,
-    this.precioEstimado,
-    this.origenPrecio,
+    this.costoEstimado,
     this.precioPagado,
+    this.unidadesConPrecio = const {},
   });
 
   final int id;
@@ -37,10 +37,17 @@ final class ItemLista {
   final bool marcado;
   final DateTime agregadoEn;
 
-  /// RN-25: precio de 1 unidad de la lista, con su origen.
-  final Dinero? precioEstimado;
-  final OrigenPrecio? origenPrecio;
+  /// RN-25: costo de la cantidad de la lista al menor precio compatible.
+  final Dinero? costoEstimado;
 
   /// RN-82 (Etapa 5).
   final Dinero? precioPagado;
+
+  /// RN-25: unidades de los precios vigentes en tiendas activas, para avisar
+  /// cuando ninguno es compatible con la unidad de la lista.
+  final Set<Unidad> unidadesConPrecio;
+
+  /// RN-25: "hay precios por unidad, pero en la lista está en litros", o
+  /// null si no hace falta avisar.
+  String? get avisoUnidad => AvisoUnidad.texto(unidad, unidadesConPrecio);
 }

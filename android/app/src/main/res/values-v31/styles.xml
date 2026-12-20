@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Splash del sistema (Android 12+). Android no permite quitarlo, así que se deja
-         sin ícono y del verde del splash animado para que no se note antes del de Flutter. -->
+    <!-- Android 12+ exige la transición del sistema; se deja sin fondo ni ícono visible. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowSplashScreenBackground">@color/splash_medio</item>
+        <item name="android:windowSplashScreenBackground">@android:color/transparent</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_vacio</item>
     </style>
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">

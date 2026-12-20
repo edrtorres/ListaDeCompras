@@ -40,17 +40,57 @@ Future<bool> confirmar(
   return respuesta ?? false;
 }
 
+/// Deja elegir una de varias [opciones] (valor, texto). Devuelve null si el
+/// usuario cancela.
+Future<T?> elegirOpcion<T>(
+  BuildContext context, {
+  required String titulo,
+  required List<(T, String)> opciones,
+}) {
+  return showDialog<T>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: Text(titulo),
+      children: [
+        for (final (valor, texto) in opciones)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, valor),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            child: Text(texto),
+          ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Pide un texto (por ejemplo, el nombre de una lista). [validar] devuelve
 /// el mensaje de error del dominio o null si el texto sirve; el diálogo solo
 /// se cierra cuando es válido. Devuelve null si el usuario cancela.
+///
+/// El diálogo es dueño de su controlador: sigue vivo mientras se cierra.
 Future<String?> pedirTexto(
   BuildContext context, {
   required String titulo,
   required String etiqueta,
   required String aceptar,
-  required String? Function(String) validar,
+  String? Function(String)? validar,
   String inicial = '',
   int? largoMaximo,
+  TextInputType? teclado,
+  String? mensaje,
+  String? pista,
+  String? ayuda,
+  bool autofocus = true,
 }) {
   return showDialog<String>(
     context: context,
@@ -58,12 +98,20 @@ Future<String?> pedirTexto(
       titulo: titulo,
       etiqueta: etiqueta,
       aceptar: aceptar,
-      validar: validar,
+      validar: validar ?? (_) => null,
       inicial: inicial,
       largoMaximo: largoMaximo,
+      teclado: teclado,
+      mensaje: mensaje,
+      pista: pista,
+      ayuda: ayuda,
+      autofocus: autofocus,
     ),
   );
 }
+
+/// Teclado numérico con decimales, para montos (RN-53).
+const tecladoMonto = TextInputType.numberWithOptions(decimal: true);
 
 class _DialogoTexto extends StatefulWidget {
   const _DialogoTexto({
@@ -73,6 +121,11 @@ class _DialogoTexto extends StatefulWidget {
     required this.validar,
     required this.inicial,
     required this.largoMaximo,
+    required this.teclado,
+    required this.mensaje,
+    required this.pista,
+    required this.ayuda,
+    required this.autofocus,
   });
 
   final String titulo;
@@ -81,6 +134,11 @@ class _DialogoTexto extends StatefulWidget {
   final String? Function(String) validar;
   final String inicial;
   final int? largoMaximo;
+  final TextInputType? teclado;
+  final String? mensaje;
+  final String? pista;
+  final String? ayuda;
+  final bool autofocus;
 
   @override
   State<_DialogoTexto> createState() => _DialogoTextoState();
@@ -107,19 +165,31 @@ class _DialogoTextoState extends State<_DialogoTexto> {
 
   @override
   Widget build(BuildContext context) {
+    final mensaje = widget.mensaje;
     return AlertDialog(
       title: Text(widget.titulo),
-      content: TextField(
-        controller: _control,
-        autofocus: true,
-        maxLength: widget.largoMaximo,
-        textCapitalization: TextCapitalization.sentences,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _aceptar(),
-        decoration: InputDecoration(
-          labelText: widget.etiqueta,
-          errorText: _error,
-        ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (mensaje != null) ...[Text(mensaje), const SizedBox(height: 12)],
+          TextField(
+            controller: _control,
+            autofocus: widget.autofocus,
+            maxLength: widget.largoMaximo,
+            keyboardType: widget.teclado,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _aceptar(),
+            decoration: InputDecoration(
+              labelText: widget.etiqueta,
+              hintText: widget.pista,
+              helperText: widget.ayuda,
+              helperMaxLines: 2,
+              errorText: _error,
+            ),
+          ),
+        ],
       ),
       actions: [
         TextButton(

@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:listadecompras/app/app.dart';
 import 'package:listadecompras/app/dependencias.dart';
 import 'package:listadecompras/data/base_datos/base_datos.dart';
+import 'package:listadecompras/domain/entidades/lista_compartida.dart';
+import 'package:listadecompras/domain/repositorios/repositorio_archivos.dart';
 import 'package:listadecompras/presentation/tema/tema_app.dart';
 
 /// Base de datos en memoria para pruebas de pantallas.
@@ -18,6 +20,8 @@ List<Override> overridesDePrueba(BaseDatos bd) => [
   baseDatosProvider.overrideWithValue(bd),
   inicializacionProvider.overrideWith((ref) async {}),
   versionAppProvider.overrideWith((ref) async => '1.0.0'),
+  facturacionActivaProvider.overrideWithValue(false),
+  repositorioArchivosProvider.overrideWithValue(ArchivosDePrueba()),
 ];
 
 /// La app completa, desde el splash.
@@ -36,4 +40,22 @@ Widget pantallaDePrueba(BaseDatos bd, Widget pantalla) => ProviderScope(
 Future<void> cerrar(WidgetTester tester, BaseDatos bd) async {
   await tester.pumpWidget(const SizedBox());
   await bd.close();
+}
+
+/// Archivos sin Android: no llega ninguno y compartir solo se anota.
+final class ArchivosDePrueba implements RepositorioArchivos {
+  final compartidos = <ArchivoGenerado>[];
+
+  @override
+  Stream<void> get archivosDisponibles => const Stream.empty();
+
+  @override
+  Future<List<int>?> leerPendiente() async => null;
+
+  @override
+  Future<List<int>?> elegirArchivo() async => null;
+
+  @override
+  Future<void> compartir(ArchivoGenerado archivo) async =>
+      compartidos.add(archivo);
 }

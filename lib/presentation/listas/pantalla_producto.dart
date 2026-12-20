@@ -11,7 +11,6 @@ import '../../domain/entidades/item_lista.dart';
 import '../../domain/entidades/producto.dart';
 import '../../domain/valores/cantidad.dart';
 import '../../domain/valores/categoria.dart';
-import '../../domain/valores/dinero.dart';
 import '../../domain/valores/unidad.dart';
 import '../comun/boton_principal.dart';
 import '../comun/dialogos.dart';
@@ -41,9 +40,6 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
   late final _cantidad = TextEditingController(
     text: (_item?.cantidad ?? Cantidad.uno).formatear(),
   );
-  late final _precioInicial = _item?.precioEstimado?.aTextoDeCampo() ?? '';
-  late final _precio = TextEditingController(text: _precioInicial);
-  final _focoPrecio = FocusNode();
 
   late Unidad _unidad = _item?.unidad ?? Unidad.unidad;
   late Categoria _categoria = _item?.categoria ?? Categoria.otros;
@@ -60,20 +56,10 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
       : ref.read(casosListasProvider).sugerencias(widget.listaId);
 
   @override
-  void initState() {
-    super.initState();
-    _focoPrecio.addListener(() {
-      if (!_focoPrecio.hasFocus) _formatearPrecio();
-    });
-  }
-
-  @override
   void dispose() {
     _espera?.cancel();
     _nombre.dispose();
     _cantidad.dispose();
-    _precio.dispose();
-    _focoPrecio.dispose();
     super.dispose();
   }
 
@@ -124,14 +110,6 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
     });
   }
 
-  /// RN-53: al salir del campo, el monto se muestra con 2 decimales.
-  void _formatearPrecio() {
-    if (Dinero.desdeTexto(_precio.text) case Exito(:final valor)) {
-      final texto = valor.aTextoDeCampo();
-      if (texto != _precio.text) _precio.text = texto;
-    }
-  }
-
   Future<void> _guardar() async {
     setState(() => _guardando = true);
     final formulario = FormularioProducto(
@@ -139,9 +117,6 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
       cantidad: _cantidad.text,
       unidad: _unidad,
       categoria: _categoria,
-      precio: _precio.text,
-      // Al editar, el precio solo cambia (y pasa a manual) si se tocó.
-      precioEditado: !_editando || _precio.text.trim() != _precioInicial,
     );
     final casos = ref.read(casosListasProvider);
     final resultado = _editando
@@ -175,7 +150,6 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
-    final moneda = ref.watch(monedaActualProvider);
     const etiqueta = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 
     var indice = 0;
@@ -300,47 +274,6 @@ class _PantallaProductoState extends ConsumerState<PantallaProducto> {
                           _categoriaElegida = true;
                           _categoria = c;
                         }),
-                      ),
-                    ),
-                    seccion(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Precio de 1 ${_unidad.etiqueta} (opcional)',
-                            style: etiqueta,
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _precio,
-                            focusNode: _focoPrecio,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              // Siempre visible, también con el campo vacío.
-                              prefixIcon: Padding(
-                                padding: const EdgeInsets.only(
-                                  left: 16,
-                                  right: 8,
-                                ),
-                                child: Text(
-                                  moneda.simbolo,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: esquema.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                              prefixIconConstraints: const BoxConstraints(),
-                              hintText: '0.00',
-                              helperText: _editando
-                                  ? null
-                                  : 'Si lo dejas vacío, se toma del catálogo '
-                                        'cuando tengas precios anotados',
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                     if (_editando)

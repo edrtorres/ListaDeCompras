@@ -75,59 +75,127 @@ void main() {
     });
   });
 
-  group('RN-25 · Precio estimado desde el catálogo', () {
-    test('L 45.00 el kg, en la lista por lb: L 20.41', () {
-      expect(
-        CalculoPrecios.estimadoDesdeCatalogo([
-          precio(4500, 1000, Unidad.kg),
-        ], Unidad.lb),
-        const Dinero(2041),
-      );
-    });
-
-    test('L 110.00 el galón, en la lista por litro: L 29.06', () {
-      expect(
-        CalculoPrecios.estimadoDesdeCatalogo([
-          precio(11000, 1000, Unidad.galon),
-        ], Unidad.litro),
-        const Dinero(2906),
-      );
-    });
-
-    test('toma el más bajo por unidad base, considerando la presentación', () {
-      final estimado = CalculoPrecios.estimadoDesdeCatalogo([
-        precio(5000, 1000, Unidad.lb), // L 50 la lb
-        precio(22000, 5000, Unidad.lb), // L 44 la lb (bolsa de 5 lb)
-        precio(4500, 1000, Unidad.kg), // L 20.41 la lb  ← el más bajo
-      ], Unidad.lb);
-      expect(estimado, const Dinero(2041));
-    });
+  group('RN-25 · Menor costo estimado entre tiendas', () {
+    test(
+      'elige el menor precio por unidad base y calcula la cantidad total',
+      () {
+        expect(
+          CalculoPrecios.costoMasBaratoCatalogo(
+            [
+              precio(5000, 1000, Unidad.lb), // L 50 la lb
+              precio(22000, 5000, Unidad.lb), // L 44 la lb (bolsa de 5 lb)
+              precio(4500, 1000, Unidad.kg), // L 20.41 la lb  ← el más bajo
+            ],
+            Unidad.lb,
+            const Cantidad(2000),
+          ),
+          const Dinero(4082),
+        );
+      },
+    );
 
     test(
       'solo usa precios de la misma dimensión que la unidad de la lista',
       () {
         expect(
-          CalculoPrecios.estimadoDesdeCatalogo([
-            precio(1000, 1000, Unidad.unidad),
-            precio(6000, 1000, Unidad.paquete),
-          ], Unidad.lb),
+          CalculoPrecios.costoMasBaratoCatalogo(
+            [
+              precio(1000, 1000, Unidad.unidad),
+              precio(6000, 1000, Unidad.paquete),
+            ],
+            Unidad.lb,
+            const Cantidad(1000),
+          ),
           isNull,
         );
       },
     );
 
-    test('sin precios queda sin precio', () {
-      expect(CalculoPrecios.estimadoDesdeCatalogo([], Unidad.unidad), isNull);
-    });
-
-    test('se calcula en un solo paso: L 20.00 la lb, en la lista por kg', () {
-      // 2000 ÷ 0.45359237 = 4409.245… → L 44.09 (sin redondear la lb antes).
+    test('convierte la presentación y cantidad antes de redondear', () {
       expect(
-        CalculoPrecios.estimadoDesdeCatalogo([
-          precio(2000, 1000, Unidad.lb),
-        ], Unidad.kg),
+        CalculoPrecios.costoMasBaratoCatalogo(
+          [precio(2000, 1000, Unidad.lb)],
+          Unidad.kg,
+          const Cantidad(1000),
+        ),
         const Dinero(4409),
       );
+    });
+
+    test('sin precios queda sin precio', () {
+      expect(
+        CalculoPrecios.costoMasBaratoCatalogo(
+          [],
+          Unidad.unidad,
+          const Cantidad(1000),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('RN-33 · Precio viejo', () {
+    test('más de 30 días se marca viejo', () {
+      final ahora = DateTime(2026, 12, 20);
+      expect(CalculoPrecios.precioEsViejo(DateTime(2026, 11, 19), ahora), true);
+      expect(
+        CalculoPrecios.precioEsViejo(DateTime(2026, 11, 20), ahora),
+        false,
+      );
+    });
+  });
+
+  group('RN-36 · Desde del catálogo', () {
+    test('usa solo precios de la dimensión de la unidad por defecto', () {
+      final desde = CalculoPrecios.desdeCatalogo([
+        precio(5000, 1000, Unidad.lb, fecha: DateTime(2026, 12, 1)),
+        precio(22000, 5000, Unidad.lb, fecha: DateTime(2026, 12, 2)),
+        precio(100, 1000, Unidad.unidad, fecha: DateTime(2026, 12, 3)),
+      ], Unidad.lb);
+      expect(desde?.montoCentavos, 22000);
+      expect(desde?.cantidadMilesimas, 5000);
+    });
+
+    test('en empate gana el precio más reciente', () {
+      final viejo = precio(5000, 1000, Unidad.lb, fecha: DateTime(2026, 12, 1));
+      final reciente = precio(
+        25000,
+        5000,
+        Unidad.lb,
+        fecha: DateTime(2026, 12, 2),
+      );
+      expect(
+        CalculoPrecios.desdeCatalogo([viejo, reciente], Unidad.lb),
+        reciente,
+      );
+    });
+  });
+
+  group('RN-34 a RN-36 · Catálogo', () {
+    test('un costo diminuto que redondea a 0 sigue teniendo precio', () {
+      expect(
+        CalculoPrecios.costoMasBaratoCatalogo(
+          [precio(100, 1000, Unidad.lb)],
+          Unidad.lb,
+          const Cantidad(1),
+        ),
+        Dinero.cero,
+      );
+    });
+
+    test('ordena primero la misma dimensión y después las demás', () {
+      final ordenados = CalculoPrecios.ordenarParaCatalogo([
+        precio(500, 1000, Unidad.unidad),
+        precio(9000, 2000, Unidad.lb),
+        precio(4000, 1000, Unidad.lb),
+      ], Unidad.lb);
+      expect(ordenados.map((p) => p.montoCentavos), [4000, 9000, 500]);
+    });
+
+    test('el "desde" se muestra en la unidad por defecto', () {
+      // L 20.00 la lb → L 44.09 el kg (redondeo único).
+      final desde = precio(2000, 1000, Unidad.lb);
+      expect(CalculoPrecios.precioDesde(desde, Unidad.kg), const Dinero(4409));
     });
   });
 }

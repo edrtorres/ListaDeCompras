@@ -1,25 +1,32 @@
 import 'dart:ui';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/dependencias.dart';
+import '../../domain/casos_de_uso/casos_listas.dart';
 import '../../domain/comun/resultado.dart';
 import '../../domain/constantes/valores_configurables.dart';
 import '../../domain/valores/nombre.dart';
+import '../../domain/entidades/lista_compartida.dart';
+import '../../domain/reglas/archivo_lista.dart';
 import '../comun/boton_principal.dart';
 import '../comun/dialogos.dart';
-import '../comun/encabezado.dart';
 import '../comun/entrada_animada.dart';
-import '../comun/estado_vacio.dart';
 import '../comun/fondo_app.dart';
+import '../catalogo/pantalla_catalogo.dart';
+import '../ajustes/pantalla_ajustes.dart';
 import '../listas/pantalla_lista.dart';
 import '../listas/seccion_mis_listas.dart';
 import '../tema/tema_app.dart';
 
+/// Qué eligió el usuario al recibir un archivo (RN-65).
+enum _Eleccion { nueva, combinar }
+
 /// Contenedor principal con la barra inferior: Listas, Catálogo y Ajustes.
-///
-/// Catálogo y Ajustes muestran su estado vacío hasta sus etapas.
+/// Recibe las listas compartidas como archivo (RN-64 a RN-67) y verifica el
+/// estado Pro con Google Play (RN-72, RN-74).
 class PantallaInicio extends ConsumerStatefulWidget {
   const PantallaInicio({super.key});
 
@@ -29,6 +36,149 @@ class PantallaInicio extends ConsumerStatefulWidget {
 
 class _PantallaInicioState extends ConsumerState<PantallaInicio> {
   int _pestana = 0;
+  StreamSubscription<void>? _suscripcionArchivos;
+
+  @override
+  void initState() {
+    super.initState();
+    _escucharArchivos();
+
+    // RN-72: al cambiar el estado Pro se ajustan las tiendas activas.
+    ref.listenManual(estadoProProvider, (_, estado) {
+      final esPro = estado.value;
+      if (esPro == null) return;
+      ref.read(casosCatalogoProvider).ajustarTiendasAlEstadoPro(esPro: esPro);
+    }, fireImmediately: true);
+
+    // RN-74: verificación con Google Play sin bloquear nada.
+    if (ref.read(facturacionActivaProvider)) {
+      unawaited(ref.read(servicioFacturacionProvider).iniciar());
+    }
+  }
+
+  @override
+  void dispose() {
+    _suscripcionArchivos?.cancel();
+    super.dispose();
+  }
+
+  /// RN-65: el archivo con que se abrió la app y los que lleguen después
+  /// (al tocarlos en WhatsApp con la app abierta).
+  Future<void> _escucharArchivos() async {
+    final archivos = ref.read(repositorioArchivosProvider);
+    _suscripcionArchivos = archivos.archivosDisponibles.listen(
+      (_) => _leerPendiente(),
+    );
+    await _leerPendiente();
+  }
+
+  Future<void> _leerPendiente() async {
+    try {
+      final bytes = await ref.read(repositorioArchivosProvider).leerPendiente();
+      if (bytes != null) await _recibirArchivo(bytes);
+    } catch (_) {
+      // Sin canal de Android (por ejemplo en pruebas): no hay nada que leer.
+    }
+  }
+
+  /// RN-65: botón "Importar lista" con el selector de archivos de Android.
+  Future<void> _importar() async {
+    final List<int>? bytes;
+    try {
+      bytes = await ref.read(repositorioArchivosProvider).elegirArchivo();
+    } catch (_) {
+      if (mounted) mostrarAviso(context, 'No se pudo abrir el selector');
+      return;
+    }
+    if (bytes != null) await _recibirArchivo(bytes);
+  }
+
+  /// RN-64 a RN-67: valida el archivo, pregunta qué hacer y lo importa.
+  Future<void> _recibirArchivo(List<int> bytes) async {
+    if (!mounted) return;
+    final recibida = switch (ArchivoLista.decodificar(bytes)) {
+      Exito(:final valor) => valor,
+      Fallo(:final mensaje) => () {
+        mostrarAviso(context, mensaje);
+        return null;
+      }(),
+    };
+    if (recibida == null) return;
+
+    final casos = ref.read(casosListasProvider);
+    final esPro = ref.read(esProProvider);
+    final opciones = await casos.opcionesImportar(esPro: esPro);
+    if (!mounted) return;
+
+    final eleccion = await _preguntarImportar(recibida, opciones);
+    if (eleccion == null || !mounted) return;
+    int? combinar;
+    if (eleccion == _Eleccion.combinar) {
+      combinar = await elegirOpcion<int>(
+        context,
+        titulo: 'Combinar con',
+        opciones: [for (final l in opciones.paraCombinar) (l.id, l.nombre)],
+      );
+      if (combinar == null || !mounted) return;
+    }
+
+    final resultado = await casos.importarLista(
+      recibida,
+      combinarListaId: combinar,
+      esPro: esPro,
+    );
+    if (!mounted) return;
+    switch (resultado) {
+      case Exito(:final valor):
+        mostrarAviso(context, 'Lista recibida');
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PantallaLista(listaId: valor),
+          ),
+        );
+      case Fallo(:final mensaje):
+        mostrarAviso(context, mensaje);
+    }
+  }
+
+  /// RN-12 y RN-65: muestra el nombre y los productos recibidos y deja
+  /// elegir entre agregar como lista nueva o combinar con una existente.
+  Future<_Eleccion?> _preguntarImportar(
+    ListaCompartida recibida,
+    OpcionesImportar opciones,
+  ) {
+    final n = recibida.productos.length;
+    final productos = n == 1 ? 'Trae 1 producto.' : 'Trae $n productos.';
+    return showDialog<_Eleccion>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(recibida.nombre),
+        content: Text(
+          opciones.ofrecerNueva
+              ? productos
+              : '$productos\n\n${CasosListas.avisoLimiteImportar}.',
+        ),
+        actionsOverflowDirection: VerticalDirection.up,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          if (opciones.paraCombinar.isNotEmpty)
+            TextButton(
+              onPressed: () => Navigator.pop(context, _Eleccion.combinar),
+              child: const Text('Combinar con una lista'),
+            ),
+          if (opciones.ofrecerNueva)
+            FilledButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(context, _Eleccion.nueva),
+              child: const Text('Agregar como lista nueva'),
+            ),
+        ],
+      ),
+    );
+  }
 
   /// RN-10 y RN-12: pide el nombre y crea la lista; si se pudo, la abre.
   Future<void> _nuevaLista() async {
@@ -61,47 +211,10 @@ class _PantallaInicioState extends ConsumerState<PantallaInicio> {
   }
 
   Widget _contenido() => switch (_pestana) {
-    0 => const SeccionMisListas(),
-    1 => _seccionVacia(
-      titulo: 'Catálogo',
-      subtitulo: 'Productos, tiendas y precios',
-      icono: Icons.sell_outlined,
-      vacioTitulo: 'Catálogo',
-      vacioMensaje:
-          'El catálogo llega en una próxima versión. Los productos que '
-          'agregas a tus listas ya se guardan aquí.',
-    ),
-    _ => _seccionVacia(
-      titulo: 'Ajustes',
-      subtitulo: 'Moneda y preferencias',
-      icono: Icons.settings_outlined,
-      vacioTitulo: 'Ajustes',
-      vacioMensaje:
-          'La moneda y las preferencias llegan en una próxima versión.',
-    ),
+    0 => SeccionMisListas(alImportar: _importar),
+    1 => const PantallaCatalogo(),
+    _ => const PantallaAjustes(),
   };
-
-  Widget _seccionVacia({
-    required String titulo,
-    required String subtitulo,
-    required IconData icono,
-    required String vacioTitulo,
-    required String vacioMensaje,
-  }) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 24, 20, 120),
-    children: [
-      Encabezado(titulo: titulo, subtitulo: subtitulo),
-      const SizedBox(height: 24),
-      EntradaAnimada(
-        retraso: EntradaAnimada.escalonado(0),
-        child: EstadoVacio(
-          icono: icono,
-          titulo: vacioTitulo,
-          mensaje: vacioMensaje,
-        ),
-      ),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) {

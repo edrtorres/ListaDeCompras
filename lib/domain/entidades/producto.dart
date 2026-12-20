@@ -23,12 +23,16 @@ final class PrecioCatalogo {
     required this.cantidadMilesimas,
     required this.unidad,
     required this.fecha,
+    this.tiendaId,
+    this.tiendaNombre,
   });
 
   final int montoCentavos;
   final int cantidadMilesimas;
   final Unidad unidad;
   final DateTime fecha;
+  final int? tiendaId;
+  final String? tiendaNombre;
 }
 
 /// Cuántas veces se agregó un producto a alguna lista (RN-27).

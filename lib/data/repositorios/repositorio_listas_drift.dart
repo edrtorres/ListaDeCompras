@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../domain/entidades/item_lista.dart';
 import '../../domain/entidades/lista.dart';
 import '../../domain/entidades/producto.dart';
+import '../../domain/reglas/calculo_precios.dart';
 import '../../domain/repositorios/repositorio_listas.dart';
 import '../../domain/valores/cantidad.dart';
 import '../../domain/valores/categoria.dart';
@@ -23,7 +24,10 @@ final class RepositorioListasDrift implements RepositorioListas {
   // ───────────────────────────── Listas ─────────────────────────────
 
   @override
-  Stream<List<ListaConItems>> observarListas() {
+  Stream<List<ListaConItems>> observarListas() =>
+      _senalCambiosListas().watch().asyncMap((_) => _leerListas());
+
+  Future<List<ListaConItems>> _leerListas() async {
     final consulta =
         _bd.select(_bd.listas).join([
           leftOuterJoin(
@@ -34,39 +38,49 @@ final class RepositorioListasDrift implements RepositorioListas {
           OrderingTerm.asc(_bd.listas.creadaEn),
           OrderingTerm.asc(_bd.listas.id),
         ]);
-    return consulta.watch().map((filas) {
-      final porLista = <int, (Lista, List<ItemLista>)>{};
-      for (final fila in filas) {
-        final lista = fila.readTable(_bd.listas);
-        final entrada = porLista.putIfAbsent(
-          lista.id,
-          () => (_aLista(lista), <ItemLista>[]),
-        );
-        final item = fila.readTableOrNull(_bd.itemsLista);
-        if (item != null) entrada.$2.add(_aItem(item));
-      }
-      return [for (final (l, i) in porLista.values) ListaConItems(l, i)];
-    });
+    final filas = await consulta.get();
+    final porLista = <int, (Lista, List<ItemListaFila>)>{};
+    for (final fila in filas) {
+      final lista = fila.readTable(_bd.listas);
+      final entrada = porLista.putIfAbsent(
+        lista.id,
+        () => (_aLista(lista), <ItemListaFila>[]),
+      );
+      final item = fila.readTableOrNull(_bd.itemsLista);
+      if (item != null) entrada.$2.add(item);
+    }
+    return [
+      for (final (lista, filasItems) in porLista.values)
+        ListaConItems(lista, await _itemsConCostoEstimado(filasItems)),
+    ];
   }
 
   @override
-  Stream<ListaConItems?> observarLista(int id) {
-    // Con el join, Drift vuelve a emitir si cambia la lista o sus productos.
+  Stream<ListaConItems?> observarLista(int id) =>
+      _senalCambiosListas().watch().asyncMap((_) => _leerLista(id));
+
+  Future<ListaConItems?> _leerLista(int id) async {
     final consulta = _bd.select(_bd.listas).join([
       leftOuterJoin(
         _bd.itemsLista,
         _bd.itemsLista.listaId.equalsExp(_bd.listas.id),
       ),
     ])..where(_bd.listas.id.equals(id));
-    return consulta.watch().map((filas) {
-      if (filas.isEmpty) return null;
-      return ListaConItems(_aLista(filas.first.readTable(_bd.listas)), [
-        for (final fila in filas)
-          if (fila.readTableOrNull(_bd.itemsLista) case final item?)
-            _aItem(item),
-      ]);
-    });
+    final filas = await consulta.get();
+    if (filas.isEmpty) return null;
+    final items = [
+      for (final fila in filas) ?fila.readTableOrNull(_bd.itemsLista),
+    ];
+    return ListaConItems(
+      _aLista(filas.first.readTable(_bd.listas)),
+      await _itemsConCostoEstimado(items),
+    );
   }
+
+  Selectable<QueryRow> _senalCambiosListas() => _bd.customSelect(
+    'SELECT 1',
+    readsFrom: {_bd.listas, _bd.itemsLista, _bd.precios, _bd.tiendas},
+  );
 
   @override
   Future<Lista?> lista(int id) async {
@@ -108,8 +122,50 @@ final class RepositorioListasDrift implements RepositorioListas {
       );
 
   @override
+  Future<void> actualizarPresupuesto(int id, Dinero? presupuesto) =>
+      (_bd.update(_bd.listas)..where((l) => l.id.equals(id))).write(
+        ListasCompanion(presupuestoCentavos: Value(presupuesto?.centavos)),
+      );
+
+  @override
+  Future<List<Lista>> listasActivas() async {
+    final filas =
+        await (_bd.select(_bd.listas)
+              ..where((l) => l.archivada.equals(false))
+              ..orderBy([
+                (l) => OrderingTerm.asc(l.creadaEn),
+                (l) => OrderingTerm.asc(l.id),
+              ]))
+            .get();
+    return filas.map(_aLista).toList();
+  }
+
+  @override
+  Future<List<String>> nombresDeListas() async {
+    final filas = await _bd.select(_bd.listas).get();
+    return [for (final f in filas) f.nombre];
+  }
+
+  @override
   Future<void> borrarLista(int id) =>
       (_bd.delete(_bd.listas)..where((l) => l.id.equals(id))).go();
+
+  @override
+  Future<void> guardarResumenCompra({
+    required String nombreLista,
+    required Dinero gastado,
+    required Dinero? presupuesto,
+    required DateTime fecha,
+  }) => _bd
+      .into(_bd.resumenesCompra)
+      .insert(
+        ResumenesCompraCompanion.insert(
+          nombreLista: nombreLista,
+          gastadoCentavos: gastado.centavos,
+          presupuestoCentavos: Value(presupuesto?.centavos),
+          fecha: fecha,
+        ),
+      );
 
   // ──────────────────────── Productos de una lista ────────────────────────
 
@@ -118,7 +174,7 @@ final class RepositorioListasDrift implements RepositorioListas {
     final filas = await (_bd.select(
       _bd.itemsLista,
     )..where((i) => i.listaId.equals(listaId))).get();
-    return filas.map(_aItem).toList();
+    return _itemsConCostoEstimado(filas);
   }
 
   @override
@@ -126,7 +182,7 @@ final class RepositorioListasDrift implements RepositorioListas {
     final fila = await (_bd.select(
       _bd.itemsLista,
     )..where((i) => i.id.equals(id))).getSingleOrNull();
-    return fila == null ? null : _aItem(fila);
+    return fila == null ? null : (await _itemsConCostoEstimado([fila])).single;
   }
 
   @override
@@ -142,8 +198,6 @@ final class RepositorioListasDrift implements RepositorioListas {
           categoria: item.categoria,
           orden: item.orden,
           agregadoEn: item.agregadoEn,
-          precioEstimadoCentavos: Value(item.precioEstimado?.centavos),
-          origenPrecio: Value(item.origenPrecio),
         ),
       );
 
@@ -157,12 +211,14 @@ final class RepositorioListasDrift implements RepositorioListas {
           unidad: Value.absentIfNull(c.unidad),
           categoria: Value.absentIfNull(c.categoria),
           marcado: Value.absentIfNull(c.marcado),
-          precioEstimadoCentavos: c.cambiarPrecio
-              ? Value(c.precioEstimado?.centavos)
-              : const Value.absent(),
-          origenPrecio: c.cambiarPrecio
-              ? Value(c.origenPrecio)
-              : const Value.absent(),
+        ),
+      );
+
+  @override
+  Future<void> actualizarPrecioPagado(int id, Dinero? precioPagado) =>
+      (_bd.update(_bd.itemsLista)..where((i) => i.id.equals(id))).write(
+        ItemsListaCompanion(
+          precioPagadoCentavos: Value(precioPagado?.centavos),
         ),
       );
 
@@ -223,30 +279,6 @@ final class RepositorioListasDrift implements RepositorioListas {
   }
 
   @override
-  Future<List<PrecioCatalogo>> preciosDe(int productoId) async {
-    final filas =
-        await (_bd.select(_bd.precios).join([
-              innerJoin(
-                _bd.tiendas,
-                _bd.tiendas.id.equalsExp(_bd.precios.tiendaId),
-              ),
-            ])..where(
-              _bd.precios.productoId.equals(productoId) &
-                  _bd.tiendas.activa.equals(true),
-            ))
-            .get();
-    return [
-      for (final fila in filas)
-        PrecioCatalogo(
-          montoCentavos: fila.readTable(_bd.precios).montoCentavos,
-          cantidadMilesimas: fila.readTable(_bd.precios).cantidadMilesimas,
-          unidad: fila.readTable(_bd.precios).unidad,
-          fecha: fila.readTable(_bd.precios).fecha,
-        ),
-    ];
-  }
-
-  @override
   Future<List<UsoProducto>> usosDesde(DateTime desde) async {
     final productoId = _bd.itemsLista.productoId;
     final veces = _bd.itemsLista.id.count();
@@ -286,9 +318,16 @@ final class RepositorioListasDrift implements RepositorioListas {
     archivada: f.archivada,
     creadaEn: f.creadaEn,
     archivadaEn: f.archivadaEn,
+    presupuesto: f.presupuestoCentavos == null
+        ? null
+        : Dinero(f.presupuestoCentavos!),
   );
 
-  static ItemLista _aItem(ItemListaFila f) => ItemLista(
+  static ItemLista _aItem(
+    ItemListaFila f, {
+    required Dinero? costoEstimado,
+    Set<Unidad> unidadesConPrecio = const {},
+  }) => ItemLista(
     id: f.id,
     listaId: f.listaId,
     productoId: f.productoId,
@@ -299,14 +338,64 @@ final class RepositorioListasDrift implements RepositorioListas {
     orden: f.orden,
     marcado: f.marcado,
     agregadoEn: f.agregadoEn,
-    precioEstimado: f.precioEstimadoCentavos == null
-        ? null
-        : Dinero(f.precioEstimadoCentavos!),
-    origenPrecio: f.origenPrecio,
+    costoEstimado: costoEstimado,
     precioPagado: f.precioPagadoCentavos == null
         ? null
         : Dinero(f.precioPagadoCentavos!),
+    unidadesConPrecio: unidadesConPrecio,
   );
+
+  Future<List<ItemLista>> _itemsConCostoEstimado(
+    List<ItemListaFila> filas,
+  ) async {
+    final productoIds = filas
+        .map((fila) => fila.productoId)
+        .whereType<int>()
+        .toSet();
+    final precios = <int, List<PrecioCatalogo>>{};
+    if (productoIds.isNotEmpty) {
+      final resultados =
+          await (_bd.select(_bd.precios).join([
+                innerJoin(
+                  _bd.tiendas,
+                  _bd.tiendas.id.equalsExp(_bd.precios.tiendaId),
+                ),
+              ])..where(
+                _bd.precios.productoId.isIn(productoIds) &
+                    _bd.tiendas.activa.equals(true),
+              ))
+              .get();
+      for (final fila in resultados) {
+        final precio = fila.readTable(_bd.precios);
+        precios
+            .putIfAbsent(precio.productoId, () => [])
+            .add(
+              PrecioCatalogo(
+                montoCentavos: precio.montoCentavos,
+                cantidadMilesimas: precio.cantidadMilesimas,
+                unidad: precio.unidad,
+                fecha: precio.fecha,
+              ),
+            );
+      }
+    }
+    return [
+      for (final fila in filas)
+        _aItem(
+          fila,
+          unidadesConPrecio: {
+            for (final p in precios[fila.productoId] ?? const []) p.unidad,
+          },
+          costoEstimado: fila.productoId == null
+              ? null
+              : CalculoPrecios.costoMasBaratoCatalogo(
+                  precios[fila.productoId] ?? const [],
+                  fila.unidad,
+                  Cantidad(fila.cantidadMilesimas),
+                ),
+        ),
+    ];
+  }
 
   static Producto _aProducto(ProductoFila f) => Producto(
     id: f.id,

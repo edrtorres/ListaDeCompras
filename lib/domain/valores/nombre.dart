@@ -40,6 +40,16 @@ abstract final class Nombre {
         '${ValoresConfigurables.largoNombreProducto} caracteres',
   );
 
+  /// RN-30: nombre de tienda entre [largoMinNombre] y [largoNombreTienda].
+  static Resultado<String> validarTienda(String texto) => _validar(
+    texto,
+    maximo: ValoresConfigurables.largoNombreTienda,
+    vacio: 'Escribe el nombre de la tienda',
+    largo:
+        'El nombre puede tener hasta '
+        '${ValoresConfigurables.largoNombreTienda} caracteres',
+  );
+
   static Resultado<String> _validar(
     String texto, {
     required int maximo,

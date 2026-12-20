@@ -46,4 +46,20 @@ void main() {
       expect(Nombre.validarLista('á' * 40), isA<Exito<String>>());
     });
   });
+
+  group('RN-30 · Nombre de tienda', () {
+    test('obligatorio y hasta 40 caracteres', () {
+      expect(Nombre.validarTienda(''), isA<Fallo<String>>());
+      expect(Nombre.validarTienda('Súper Central'), isA<Exito<String>>());
+      expect(Nombre.validarTienda('a' * 40), isA<Exito<String>>());
+      expect(Nombre.validarTienda('a' * 41), isA<Fallo<String>>());
+    });
+
+    test('se compara sin mayúsculas ni tildes', () {
+      expect(
+        Nombre.normalizar('  Súper   Central  '),
+        Nombre.normalizar('super central'),
+      );
+    });
+  });
 }

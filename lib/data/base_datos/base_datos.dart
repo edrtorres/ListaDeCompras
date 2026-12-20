@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../domain/valores/categoria.dart';
-import '../../domain/valores/origen_precio.dart';
 import '../../domain/valores/unidad.dart';
 import 'tablas.dart';
 
@@ -18,16 +17,29 @@ part 'base_datos.g.dart';
     HistorialPrecios,
     Listas,
     ItemsLista,
+    ResumenesCompra,
   ],
 )
 class BaseDatos extends _$BaseDatos {
   BaseDatos([QueryExecutor? ejecutor]) : super(ejecutor ?? _abrir());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.createTable(resumenesCompra);
+      }
+      if (from < 3) {
+        await migrator.alterTable(TableMigration(itemsLista));
+      }
+      if (from < 4) {
+        // RN-61: ya no hay listas en partes; se quitan sus campos ocultos.
+        await migrator.alterTable(TableMigration(listas));
+      }
+    },
     beforeOpen: (detalles) async {
       // SQLite no aplica las llaves foráneas si no se activan.
       await customStatement('PRAGMA foreign_keys = ON');

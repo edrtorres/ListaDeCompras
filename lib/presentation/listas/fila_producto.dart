@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../domain/constantes/valores_configurables.dart';
 import '../../domain/entidades/item_lista.dart';
-import '../../domain/reglas/calculo_precios.dart';
 import '../../domain/valores/moneda.dart';
 
 /// Un producto de la lista: casilla para marcar, nombre, cantidad y costo
@@ -26,11 +25,10 @@ class FilaProducto extends StatelessWidget {
     final esquema = Theme.of(context).colorScheme;
     final marcado = item.marcado;
     final colorTexto = marcado ? esquema.onSurfaceVariant : esquema.onSurface;
-    final precio = item.precioEstimado;
-    final costo = precio == null
-        ? 'sin precio'
-        : CalculoPrecios.costo(precio, item.cantidad).formatear(moneda);
+    final costo = item.costoEstimado?.formatear(moneda) ?? 'sin precio';
     final cantidad = item.cantidad.conUnidad(item.unidad);
+    // RN-25: hay precios, pero en una unidad de otra dimensión.
+    final avisoUnidad = marcado ? null : item.avisoUnidad;
 
     return InkWell(
       onTap: onTap,
@@ -74,6 +72,24 @@ class FilaProducto extends StatelessWidget {
                           color: esquema.onSurfaceVariant,
                         ),
                       ),
+                      if (avisoUnidad != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          '${avisoUnidad[0].toUpperCase()}'
+                          '${avisoUnidad.substring(1)}',
+                          style: TextStyle(fontSize: 13, color: esquema.error),
+                        ),
+                        if (onTap != null)
+                          TextButton.icon(
+                            onPressed: onTap,
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: const Icon(Icons.straighten, size: 18),
+                            label: const Text('Cambiar unidad'),
+                          ),
+                      ],
                     ],
                   ),
                 ),
@@ -85,11 +101,15 @@ class FilaProducto extends StatelessWidget {
                 costo,
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: precio == null
+                  fontWeight: item.costoEstimado == null
                       ? FontWeight.w400
                       : FontWeight.w500,
-                  fontStyle: precio == null ? FontStyle.italic : null,
-                  color: precio == null ? esquema.onSurfaceVariant : colorTexto,
+                  fontStyle: item.costoEstimado == null
+                      ? FontStyle.italic
+                      : null,
+                  color: item.costoEstimado == null
+                      ? esquema.onSurfaceVariant
+                      : colorTexto,
                 ),
               ),
             ),
