@@ -1,6 +1,5 @@
 import '../comun/resultado.dart';
 import '../constantes/valores_configurables.dart';
-import '../entidades/item_lista.dart';
 import '../entidades/producto.dart';
 import '../entidades/tienda.dart';
 import '../repositorios/repositorio_catalogo.dart';
@@ -152,34 +151,6 @@ final class CasosCatalogo {
       fecha: _ahora(),
     );
     return const Exito(null);
-  }
-
-  /// RN-88: guarda los precios pagados como precio vigente de [tiendaId]
-  /// (RN-31). La presentación es la cantidad y unidad de la lista, porque el
-  /// precio pagado es lo que costó esa cantidad. Todo o nada.
-  Future<Resultado<int>> guardarPreciosPagados(
-    List<ItemLista> items,
-    int tiendaId,
-  ) async {
-    final pagados = [
-      for (final item in items)
-        if (item.productoId != null && item.precioPagado != null) item,
-    ];
-    if (pagados.isEmpty) return const Exito(0);
-    final fecha = _ahora();
-    await _repo.transaccion(() async {
-      for (final item in pagados) {
-        await _repo.guardarPrecio(
-          productoId: item.productoId!,
-          tiendaId: tiendaId,
-          montoCentavos: item.precioPagado!.centavos,
-          cantidadMilesimas: item.cantidad.milesimas,
-          unidad: item.unidad,
-          fecha: fecha,
-        );
-      }
-    });
-    return Exito(pagados.length);
   }
 
   Future<List<PrecioCatalogo>> preciosDe(int productoId) =>

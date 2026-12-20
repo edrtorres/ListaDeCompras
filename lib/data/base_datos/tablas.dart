@@ -105,7 +105,6 @@ class ItemsLista extends Table {
   TextColumn get categoria => textEnum<Categoria>()();
   IntColumn get orden => integer()();
   BoolColumn get marcado => boolean().withDefault(const Constant(false))();
-  IntColumn get precioPagadoCentavos => integer().nullable()();
   DateTimeColumn get agregadoEn => dateTime()();
 }
 

@@ -24,7 +24,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos([QueryExecutor? ejecutor]) : super(ejecutor ?? _abrir());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -38,6 +38,10 @@ class BaseDatos extends _$BaseDatos {
       if (from < 4) {
         // RN-61: ya no hay listas en partes; se quitan sus campos ocultos.
         await migrator.alterTable(TableMigration(listas));
+      }
+      if (from < 5) {
+        // RN-81 y RN-82: ya no hay precio pagado; se quita su campo.
+        await migrator.alterTable(TableMigration(itemsLista));
       }
     },
     beforeOpen: (detalles) async {

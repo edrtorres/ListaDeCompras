@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../tema/tema_app.dart';
 
-/// Barra de progreso lima que se llena con una animación (RN-13).
+/// Barra de progreso lima que se llena con una animación (RN-13). Con
+/// [color], se pinta de ese color (por ejemplo, la alerta de RN-86).
 class BarraProgreso extends StatelessWidget {
-  const BarraProgreso({super.key, required this.valor, this.alto = 6});
+  const BarraProgreso({
+    super.key,
+    required this.valor,
+    this.alto = 6,
+    this.color,
+  });
 
   /// De 0 a 1.
   final double valor;
   final double alto;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +40,8 @@ class BarraProgreso extends StatelessWidget {
             heightFactor: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: colores.progreso,
+                gradient: color == null ? colores.progreso : null,
+                color: color,
                 borderRadius: BorderRadius.circular(alto / 2),
               ),
             ),

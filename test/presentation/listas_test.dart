@@ -174,6 +174,70 @@ void main() {
     },
   );
 
+  testWidgets(
+    'RN-81, RN-84 y RN-87 · tachar en la lista con presupuesto no pide precio '
+    'y avisa antes de pasarse',
+    (tester) async {
+      final bd = baseEnMemoria();
+      final lista = await preparar(tester, bd, producto: 'Pollo');
+      await tester.runAsync(() async {
+        final repo = RepositorioListasDrift(bd);
+        final casos = CasosListas(repo);
+        final pollo = (await repo.productoPorNombreNormalizado('pollo'))!;
+        await casos.agregarProducto(
+          lista,
+          pollo.id,
+          const FormularioProducto(cantidad: '1', unidad: Unidad.unidad),
+        );
+        final tienda = await bd
+            .into(bd.tiendas)
+            .insert(
+              TiendasCompanion.insert(
+                nombre: 'Tda',
+                nombreNormalizado: 'tda',
+                creadaEn: DateTime(2026, 12, 20),
+              ),
+            );
+        await bd
+            .into(bd.precios)
+            .insert(
+              PreciosCompanion.insert(
+                productoId: pollo.id,
+                tiendaId: tienda,
+                montoCentavos: 6000,
+                cantidadMilesimas: 1000,
+                unidad: Unidad.unidad,
+                fecha: DateTime(2026, 12, 20),
+              ),
+            );
+        await casos.actualizarPresupuesto(lista, '50');
+      });
+      await tester.pumpWidget(
+        pantallaDePrueba(bd, PantallaLista(listaId: lista)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Modo compra'), findsNothing);
+      expect(find.text('Presupuesto L 50.00'), findsOneWidget);
+      expect(find.text('Te quedan'), findsOneWidget);
+      expect(find.text('Ya no alcanza'), findsOneWidget);
+      expect(find.text('Si compras todo te pasas por L 10.00'), findsOneWidget);
+
+      await tester.ensureVisible(find.bySemanticsLabel('Pollo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Pollo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Precio pagado'), findsNothing);
+      expect(find.text('Con Pollo te pasas por L 10.00'), findsOneWidget);
+      await tester.tap(find.text('Agregar igual'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Te pasaste por'), findsOneWidget);
+      expect(find.text('Deshacer'), findsOneWidget);
+      await cerrar(tester, bd);
+    },
+  );
+
   testWidgets('RN-12 · la cuarta lista muestra el aviso del límite', (
     tester,
   ) async {

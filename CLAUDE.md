@@ -32,6 +32,7 @@ App de **lista de compras para Android**, hecha en **Flutter**, pensada para **H
 | Flutter / Dart | 3.47.4 / 3.13.3 (Windows) |
 | Repositorio | `https://github.com/edrtorres/ListaDeCompras` (rama `main`; público desde el 2026-12-20, decisión de Edwin) |
 | Página web | `https://edrtorres.github.io/ListaDeCompras/` (carpeta `web/`, se publica sola con `.github/workflows/pagina.yml` al cambiar `web/`) |
+| Google Search Console | Propiedad `https://edrtorres.github.io/ListaDeCompras/` verificada el 2026-12-20 con `web/google597bca52a811ba22.html`: **no borrar ese archivo**. Sitemap en `web/sitemap.xml` (actualiza `lastmod` si cambian las páginas) |
 | Política de privacidad | `https://edrtorres.github.io/ListaDeCompras/politica-de-privacidad.html` (contacto: etorres504hn@gmail.com) |
 | Emulador | `Pixel_7` (en la última prueba no arrancó: se quedó "offline") |
 
@@ -75,12 +76,12 @@ Convenciones:
 - Formato de montos siempre con `Dinero.formatear(moneda)` (RN-53): `L 1,250.00`. Un monto negativo se muestra sin signo, y el texto de la pantalla dice el sentido ("Te pasaste por L 150.00").
 - Cada regla nueva lleva pruebas unitarias en `test/domain` con el código RN en el nombre del grupo o de la prueba.
 - **Colores solo desde el tema** (decisión del 2026-12-19): los widgets toman los colores de `Theme.of(context).colorScheme` y de `context.coloresApp` (extensión `ColoresApp` en `tema_app.dart`: fondo, anillos, sombras, degradado del botón principal, progreso, barra inferior y estilo de las barras de Android). No escribas `Color(...)` ni uses `Colores.*` en un widget de la app; si falta un color, agrégalo a `Colores` y al tema. La única excepción es el splash, que pinta su propia ilustración con `Colores.*`.
-- Accesibilidad: botones reales, etiquetas semánticas en íconos, contraste suficiente, respetar "reducir movimiento" (`MediaQuery.disableAnimationsOf`). Casillas de al menos 48 px en modo compra (RN-87).
+- Accesibilidad: botones reales, etiquetas semánticas en íconos, contraste suficiente, respetar "reducir movimiento" (`MediaQuery.disableAnimationsOf`). Casillas de al menos 48 px en la lista (RN-87).
 
 ## 5. Reglas de negocio
 
 - Publicadas: https://claude.ai/artifact/T4pFykv2w8ca69ipSNxLTQ
-- **Copia completa en `docs/reglas-de-negocio.md`** (revisión del 2026-12-20). **El documento publicado todavía no tiene los cambios del 2026-12-20** (archivo, moneda escrita, aviso de unidad, productos solo desde el catálogo): Edwin debe actualizarlo. Si no puedes abrir el enlace, usa la copia. Si Edwin cambia una regla, actualiza los dos (o pídele que actualice el publicado).
+- **Copia completa en `docs/reglas-de-negocio.md`** (revisión del 2026-12-20). **El documento publicado todavía no tiene los cambios del 2026-12-20** (archivo, moneda escrita, aviso de unidad, productos solo desde el catálogo, compra en la lista): Edwin debe actualizarlo. Si no puedes abrir el enlace, usa la copia. Si Edwin cambia una regla, actualiza los dos (o pídele que actualice el publicado).
 
 Resumen de lo clave:
 
@@ -93,7 +94,7 @@ Resumen de lo clave:
 - **RN-60 a RN-67 · Compartir por archivo**: JSON versionado sin comprimir, un solo archivo; máximo 150 productos y 100 KB; no lleva montos ni moneda; validar todo al recibir ("Este archivo no es una lista válida"); los precios de tienda no se comparten y la lista importada usa el catálogo local.
 - **RN-25 y RN-42 · Aviso de unidad**: si un producto no tiene precio compatible pero sí precios en otra dimensión, la lista y el comparador dicen "Leche: hay precios por unidad, pero en la lista está en litros" con un botón "Cambiar unidad". Nunca se convierte entre dimensiones.
 - **RN-70 a RN-74 · Gratis y Pro**: gratis permite 3 listas, 2 tiendas y el comparador "en un solo lugar"; Pro desbloquea el reparto, el historial y quita los límites; al bajar de Pro no se borra nada.
-- **RN-80 a RN-88 · Modo compra y presupuesto**: presupuesto opcional por lista, ingresado como el dinero que lleva el comprador e independiente de los precios; avisa antes de pasarse pero nunca bloquea; precio pagado aparte del estimado dinámico de tiendas; deshacer durante 5 s; la pantalla no se apaga en modo compra.
+- **RN-80 a RN-88 · Presupuesto y compra**: presupuesto opcional por lista, ingresado como el dinero que lleva el comprador e independiente de los precios; **la compra se hace tachando en la misma lista** (no hay pantalla de modo compra); avisa antes de pasarse pero nunca bloquea; **no hay precio pagado** (las cuentas usan el estimado de RN-25); deshacer durante 5 s; la pantalla no se apaga con una lista activa abierta.
 
 ## 6. Diseño
 
@@ -169,7 +170,7 @@ Edwin pidió revisar todo el proyecto (etapas 1 a 8) y corregir lo que encontrar
 Quedó pendiente (necesita decisión o permiso de Edwin):
 
 1. ~~Abrir enlaces directo en la app~~: ya no aplica, se comparte por archivo (2026-12-20).
-2. **RN-84 desde la lista normal**: marcar en la lista abierta no pide precio pagado (solo el modo compra lo hace). Confirmar si está bien.
+2. ~~RN-84 desde la lista normal~~: ya no aplica; no hay modo compra ni precio pagado (2026-12-20).
 3. **Pantalla "Acerca de y créditos"** (fuentes OFL): no existe todavía.
 4. **Decisión 5 (paquete = unidad)** sigue sin responder.
 5. **Listas archivadas**: su total se recalcula con los precios de hoy, no con los del día de la compra. ¿Guardar el total al archivar?
@@ -198,6 +199,8 @@ Quedó pendiente (necesita decisión o permiso de Edwin):
    - Catálogo: "Editar producto" en el menú de Precios (`CasosCatalogo.editarProducto`; cambia nombre y categoría en las listas activas, no en las archivadas) y cambiar el nombre de una tienda (`renombrarTienda`).
    - Importar sigue creando en el catálogo los productos que no existen y avisa cuántos (`ResultadoImportar.productosNuevos`).
    - **El documento publicado de reglas no tiene este cambio.**
+
+7. **Sin modo compra ni precio pagado** (RN-80 a RN-88 reescritas): se borró `presentation/compra/`. La lista abierta tiene la tarjeta de presupuesto (`_TarjetaPresupuesto`: te quedan, en el carrito, falta comprar, "Si compras todo te pasas", alerta), "Agregar presupuesto" y el menú "Presupuesto", el aviso RN-84 al tachar, "Ya no alcanza" en la fila, "Deshacer" y la pantalla encendida (`wakelock_plus`) mientras la lista activa está abierta. Al terminar se muestra el resumen gastado contra presupuesto. Base de datos v5: se quitó `precioPagadoCentavos`.
 
 ### Mejoras anotadas por Edwin (para hacer más adelante)
 

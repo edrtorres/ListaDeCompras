@@ -18,7 +18,6 @@ final class ItemLista {
     required this.marcado,
     required this.agregadoEn,
     this.costoEstimado,
-    this.precioPagado,
     this.unidadesConPrecio = const {},
   });
 
@@ -39,9 +38,6 @@ final class ItemLista {
 
   /// RN-25: costo de la cantidad de la lista al menor precio compatible.
   final Dinero? costoEstimado;
-
-  /// RN-82 (Etapa 5).
-  final Dinero? precioPagado;
 
   /// RN-25: unidades de los precios vigentes en tiendas activas, para avisar
   /// cuando ninguno es compatible con la unidad de la lista.

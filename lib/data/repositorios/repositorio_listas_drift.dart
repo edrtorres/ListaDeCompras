@@ -215,14 +215,6 @@ final class RepositorioListasDrift implements RepositorioListas {
       );
 
   @override
-  Future<void> actualizarPrecioPagado(int id, Dinero? precioPagado) =>
-      (_bd.update(_bd.itemsLista)..where((i) => i.id.equals(id))).write(
-        ItemsListaCompanion(
-          precioPagadoCentavos: Value(precioPagado?.centavos),
-        ),
-      );
-
-  @override
   Future<void> cambiarOrdenes(Map<int, int> ordenPorItem) =>
       _bd.transaction(() async {
         for (final MapEntry(key: id, value: orden) in ordenPorItem.entries) {
@@ -347,9 +339,6 @@ final class RepositorioListasDrift implements RepositorioListas {
     marcado: f.marcado,
     agregadoEn: f.agregadoEn,
     costoEstimado: costoEstimado,
-    precioPagado: f.precioPagadoCentavos == null
-        ? null
-        : Dinero(f.precioPagadoCentavos!),
     unidadesConPrecio: unidadesConPrecio,
   );
 

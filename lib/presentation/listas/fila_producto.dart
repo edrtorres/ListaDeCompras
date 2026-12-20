@@ -5,7 +5,8 @@ import '../../domain/entidades/item_lista.dart';
 import '../../domain/valores/moneda.dart';
 
 /// Un producto de la lista: casilla para marcar, nombre, cantidad y costo
-/// (RN-14, RN-26). Con [onMarcar] nulo la casilla no se puede tocar.
+/// (RN-14, RN-26). Con [onMarcar] nulo la casilla no se puede tocar. Con
+/// [yaNoAlcanza], el pendiente cuesta más de lo que queda (RN-85).
 class FilaProducto extends StatelessWidget {
   const FilaProducto({
     super.key,
@@ -13,12 +14,14 @@ class FilaProducto extends StatelessWidget {
     required this.moneda,
     required this.onMarcar,
     required this.onTap,
+    this.yaNoAlcanza = false,
   });
 
   final ItemLista item;
   final Moneda moneda;
   final ValueChanged<bool>? onMarcar;
   final VoidCallback? onTap;
+  final bool yaNoAlcanza;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +75,17 @@ class FilaProducto extends StatelessWidget {
                           color: esquema.onSurfaceVariant,
                         ),
                       ),
+                      if (yaNoAlcanza && !marcado) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'Ya no alcanza',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: esquema.error,
+                          ),
+                        ),
+                      ],
                       if (avisoUnidad != null) ...[
                         const SizedBox(height: 2),
                         Text(

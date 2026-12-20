@@ -7,25 +7,20 @@ import 'package:listadecompras/domain/valores/categoria.dart';
 import 'package:listadecompras/domain/valores/dinero.dart';
 import 'package:listadecompras/domain/valores/unidad.dart';
 
-ItemLista item({
-  required int id,
-  required bool marcado,
-  Dinero? estimado,
-  Dinero? pagado,
-}) => ItemLista(
-  id: id,
-  listaId: 1,
-  productoId: id,
-  nombre: 'Producto $id',
-  cantidad: const Cantidad(1000),
-  unidad: Unidad.unidad,
-  categoria: Categoria.otros,
-  orden: id,
-  marcado: marcado,
-  agregadoEn: DateTime(2026, 12, 1),
-  costoEstimado: estimado,
-  precioPagado: pagado,
-);
+ItemLista item({required int id, required bool marcado, Dinero? estimado}) =>
+    ItemLista(
+      id: id,
+      listaId: 1,
+      productoId: id,
+      nombre: 'Producto $id',
+      cantidad: const Cantidad(1000),
+      unidad: Unidad.unidad,
+      categoria: Categoria.otros,
+      orden: id,
+      marcado: marcado,
+      agregadoEn: DateTime(2026, 12, 1),
+      costoEstimado: estimado,
+    );
 
 void main() {
   group('RN-80 · Presupuesto', () {
@@ -43,23 +38,19 @@ void main() {
     });
   });
 
-  group('RN-81 y RN-82 · Cuentas con precio pagado', () {
-    test('pagado reemplaza al estimado en el carrito', () {
+  group('RN-81 y RN-83 · Cuentas con el estimado de RN-25', () {
+    test('lo tachado va al carrito y lo demás falta comprar', () {
       final cuentas = CuentasCompraReglas.calcular([
-        item(
-          id: 1,
-          marcado: true,
-          estimado: const Dinero(500),
-          pagado: const Dinero(700),
-        ),
+        item(id: 1, marcado: true, estimado: const Dinero(500)),
+        item(id: 2, marcado: false, estimado: const Dinero(200)),
       ], const Dinero(1000));
 
-      expect(cuentas.enElCarrito, const Dinero(700));
-      expect(cuentas.teQuedan, const Dinero(300));
-      expect(cuentas.faltaComprar, Dinero.cero);
+      expect(cuentas.enElCarrito, const Dinero(500));
+      expect(cuentas.teQuedan, const Dinero(500));
+      expect(cuentas.faltaComprar, const Dinero(200));
     });
 
-    test('sin precio estimado ni pagado no suma', () {
+    test('sin precio estimado no suma', () {
       final cuentas = CuentasCompraReglas.calcular([
         item(id: 1, marcado: true),
         item(id: 2, marcado: false),

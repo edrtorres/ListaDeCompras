@@ -44,7 +44,6 @@ ItemLista item(
   marcado: marcado,
   agregadoEn: DateTime(2026, 12, 20),
   costoEstimado: const Dinero(5000),
-  precioPagado: const Dinero(4500),
 );
 
 List<int> json(Object? valor) => utf8.encode(jsonEncode(valor));

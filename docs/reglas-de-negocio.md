@@ -1,6 +1,6 @@
 # Reglas de negocio · App de lista de compras
 
-> Copia de las reglas de negocio publicadas en https://claude.ai/artifact/T4pFykv2w8ca69ipSNxLTQ (revisión del 2026-12-20: compartir por archivo, moneda escrita, aviso de unidad y productos solo desde el catálogo). Si hay diferencias, manda el documento publicado; actualiza esta copia cuando cambie.
+> Copia de las reglas de negocio publicadas en https://claude.ai/artifact/T4pFykv2w8ca69ipSNxLTQ (revisión del 2026-12-20: compartir por archivo, moneda escrita, aviso de unidad, productos solo desde el catálogo y compra en la lista sin precio pagado). Si hay diferencias, manda el documento publicado; actualiza esta copia cuando cambie.
 
 2026-12-20 · Edwin Torres
 
@@ -106,19 +106,19 @@ Al compartir, la lista viaja completa dentro de un archivo JSON que el usuario e
 - **RN-66 · Al combinar.** Se aplica RN-24: mismo producto y unidad suma cantidades; si no, fila aparte. Los productos combinados conservan el orden del existente (RN-28).
 - **RN-67 · Precios recibidos.** El archivo no incluye precios. Los productos importados usan, si existen, los precios vigentes compatibles del catálogo local por tienda (RN-25). Los precios por tienda de quien comparte no se importan ni se mezclan con los precios locales.
 
-## Modo compra y presupuesto
+## Presupuesto y compra
 
-Cada lista puede tener un presupuesto; en el modo compra la app lleva la cuenta de lo que va en el carrito y avisa antes de pasarse, pero nunca impide agregar un producto.
+Cada lista puede tener un presupuesto. La compra se hace en la misma lista abierta: el usuario tacha lo que va echando al carrito y la app lleva la cuenta y avisa antes de pasarse, pero nunca impide agregar un producto. No hay una pantalla aparte de “modo compra” ni se pide el precio pagado: los precios son los de las tiendas (RN-25).
 
-- **RN-80 · Presupuesto.** Opcional, uno por lista, en centavos, entre `MONTO_MIN` y `MAX_MONTO_CENTAVOS`. Se puede poner o cambiar en cualquier momento, también durante la compra. Una lista sin presupuesto no muestra avisos de presupuesto.
-- **RN-81 · Cuentas.** El presupuesto es el dinero que el comprador lleva; lo ingresa y cambia independientemente de los precios. “En el carrito” = suma de los costos de los productos marcados. “Falta comprar” = suma de los no marcados. “Te quedan” = presupuesto − en el carrito; si es negativo se muestra “Te pasaste por”. Cada costo usa el precio pagado (RN-82) si existe y, si no, el estimado actual de RN-25.
-- **RN-82 · Precio pagado.** Al marcar un producto, el usuario puede escribir lo que realmente costó. Se guarda aparte del precio estimado, en centavos, y lo reemplaza en las cuentas de RN-81. No cambia el catálogo por sí solo (ver RN-87).
-- **RN-83 · Productos sin precio.** Al marcar un producto sin precio pagado ni precio estimado compatible de tienda, se pide el precio pagado. Si el usuario lo omite, el producto no suma, y las cuentas muestran “+ N sin precio” con el aviso “El presupuesto no incluye N productos sin precio”.
+- **RN-80 · Presupuesto.** Opcional, uno por lista, en centavos, entre `MONTO_MIN` y `MAX_MONTO_CENTAVOS`. Se pone, cambia o quita (vacío) desde la lista abierta, en cualquier momento, también durante la compra. Una lista sin presupuesto no muestra avisos de presupuesto.
+- **RN-81 · Cuentas.** El presupuesto es el dinero que el comprador lleva; lo ingresa y cambia independientemente de los precios. Cada costo es el estimado de RN-25. “En el carrito” = suma de los costos de los productos tachados. “Falta comprar” = suma de los no tachados. “Te quedan” = presupuesto − en el carrito; si es negativo se muestra “Te pasaste por”.
+- **RN-82 · Sin precio pagado.** Tachar un producto solo lo marca: la app no pide ni guarda lo que costó. Si un precio cambió, se actualiza en el catálogo (RN-31).
+- **RN-83 · Productos sin precio.** Un producto sin precio estimado compatible (RN-25) no suma en las cuentas, y se muestra “+ N sin precio” con el aviso “El presupuesto no incluye N productos sin precio”.
 - **RN-84 · Aviso antes de pasarse.** Si al marcar un producto “En el carrito” superaría el presupuesto, antes de marcarlo se muestra “Con <producto> te pasas por L X” con dos opciones: “No llevar” (queda sin marcar) y “Agregar igual” (se marca). La app avisa, nunca bloquea.
 - **RN-85 · Aviso anticipado.** Si “En el carrito” + “Falta comprar”, calculado con precios pagados y estimados actuales de RN-25, supera el presupuesto, se muestra “Si compras todo te pasas por L X”. Cada producto pendiente cuyo costo sea mayor que “Te quedan” se marca “Ya no alcanza”.
 - **RN-86 · Cerca del límite.** Cuando “Te quedan” es igual o menor que `PORCENTAJE_AVISO_PRESUPUESTO` del presupuesto, la cifra y la barra cambian al color de alerta.
-- **RN-87 · Pantalla de modo compra.** Casillas de al menos `TAMANO_MIN_CASILLA`; la pantalla no se apaga mientras el modo compra está abierto; después de marcar o desmarcar aparece “Deshacer” durante `SEGUNDOS_DESHACER` segundos. Marcar aquí es lo mismo que marcar en la lista (RN-26).
-- **RN-88 · Al terminar la compra.** Además de RN-15, se muestra un resumen: gastado contra presupuesto. Si hay precios pagados, se ofrece guardarlos en el catálogo como precio de la tienda que el usuario elija (RN-31); nunca se guardan sin preguntar. El resumen queda en el historial con su fecha.
+- **RN-87 · Comprar en la lista.** Casillas de al menos `TAMANO_MIN_CASILLA`; la pantalla no se apaga mientras una lista activa está abierta; después de tachar o destachar aparece “Deshacer” durante `SEGUNDOS_DESHACER` segundos. Tachar es marcar (RN-26).
+- **RN-88 · Al terminar la compra.** Además de RN-15, se muestra un resumen: gastado (la suma estimada de lo tachado, RN-81) contra el presupuesto, y cuánto sobró o cuánto se pasó. El resumen queda en el historial con su fecha.
 
 ## Versión gratis y Pro
 
@@ -128,7 +128,7 @@ La versión gratis permite comparar entre 2 tiendas en un solo lugar; Pro quita 
 |---|---|---|
 | Listas activas | Hasta `MAX_LISTAS_GRATIS` (RN-12) | Ilimitadas |
 | Tiendas activas | Hasta `MAX_TIENDAS_GRATIS` | Ilimitadas |
-| Presupuesto y modo compra | Sí | Sí |
+| Presupuesto y compra en la lista | Sí | Sí |
 | Comparador “En un solo lugar” | Sí | Sí |
 | Comparador “Repartido” | Bloqueado, muestra el ahorro (RN-73) | Sí |
 | Historial y evolución de precios | No | Sí |

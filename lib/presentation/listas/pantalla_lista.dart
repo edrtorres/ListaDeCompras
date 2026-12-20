@@ -2,15 +2,19 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../app/dependencias.dart';
 import '../../domain/comun/resultado.dart';
 import '../../domain/constantes/valores_configurables.dart';
+import '../../domain/entidades/cuentas_compra.dart';
 import '../../domain/entidades/item_lista.dart';
 import '../../domain/entidades/lista.dart';
+import '../../domain/reglas/cuentas_compra.dart';
 import '../../domain/reglas/orden_lista.dart';
 import '../../domain/reglas/resumen_lista.dart';
 import '../../domain/reglas/archivo_lista.dart';
+import '../../domain/valores/dinero.dart';
 import '../../domain/valores/moneda.dart';
 import '../../domain/valores/nombre.dart';
 import '../comun/barra_progreso.dart';
@@ -21,14 +25,15 @@ import '../comun/estado_vacio.dart';
 import '../comun/fondo_app.dart';
 import '../comun/tarjeta.dart';
 import '../comparar/pantalla_comparar.dart';
-import '../compra/pantalla_compra.dart';
 import '../tema/fuentes.dart';
 import '../tema/tema_app.dart';
 import 'fila_producto.dart';
 import 'pantalla_producto.dart';
 
-/// Una lista abierta: progreso, total estimado y productos por categoría
-/// (RN-13, RN-14, RN-26, RN-28). Una lista archivada se muestra solo para leer.
+/// Una lista abierta: progreso, total estimado, presupuesto y productos por
+/// categoría (RN-13, RN-14, RN-26, RN-28, RN-80 a RN-88). Aquí se tacha lo
+/// que se va comprando; no hay una pantalla aparte de "modo compra". Una
+/// lista archivada se muestra solo para leer.
 class PantallaLista extends ConsumerWidget {
   const PantallaLista({super.key, required this.listaId});
 
@@ -51,10 +56,12 @@ class PantallaLista extends ConsumerWidget {
               titulo: 'Esta lista ya no existe',
               mensaje: 'Vuelve a "Mis listas".',
             ),
-            AsyncData(value: final ListaConItems l) => _Contenido(
-              lista: l,
-              moneda: moneda,
-            ),
+            AsyncData(value: final ListaConItems l) =>
+              l.lista.archivada
+                  ? _Contenido(lista: l, moneda: moneda)
+                  : _PantallaEncendida(
+                      child: _Contenido(lista: l, moneda: moneda),
+                    ),
             _ => const Center(child: CircularProgressIndicator()),
           },
         ),
@@ -72,7 +79,7 @@ class PantallaLista extends ConsumerWidget {
   }
 }
 
-enum _Accion { renombrar, compartir, terminar, eliminar }
+enum _Accion { presupuesto, renombrar, compartir, terminar, eliminar }
 
 enum _Terminar { pasarPendientes, archivarAsi }
 
@@ -84,6 +91,90 @@ class _Contenido extends ConsumerWidget {
 
   int get _id => lista.lista.id;
   bool get _archivada => lista.lista.archivada;
+
+  /// RN-80: pone, cambia o quita (vacío) el presupuesto de la lista.
+  Future<void> _editarPresupuesto(BuildContext context, WidgetRef ref) async {
+    final texto = await pedirTexto(
+      context,
+      titulo: 'Presupuesto',
+      etiqueta: 'Dinero que llevas',
+      pista: 'Vacío = sin presupuesto',
+      inicial: lista.lista.presupuesto?.aTextoDeCampo() ?? '',
+      teclado: tecladoMonto,
+      aceptar: 'Guardar',
+    );
+    if (texto == null || !context.mounted) return;
+    final r = await ref
+        .read(casosListasProvider)
+        .actualizarPresupuesto(_id, texto);
+    if (r case Fallo(:final mensaje) when context.mounted) {
+      mostrarAviso(context, mensaje);
+    }
+  }
+
+  /// RN-26, RN-84 y RN-87: tachar o destachar. Si al tachar se pasa del
+  /// presupuesto, avisa antes ("No llevar" / "Agregar igual"); nunca bloquea.
+  /// Después ofrece "Deshacer".
+  Future<void> _marcar(
+    BuildContext context,
+    WidgetRef ref,
+    ItemLista item,
+    bool marcado,
+  ) async {
+    final presupuesto = lista.lista.presupuesto;
+    final costo = item.costoEstimado;
+    if (marcado && presupuesto != null && costo != null) {
+      final excedente = CuentasCompraReglas.excedenteAlMarcar(
+        CuentasCompraReglas.calcular(lista.items, presupuesto),
+        presupuesto,
+        costo,
+      );
+      if (excedente != null) {
+        final moneda = ref.read(monedaActualProvider);
+        final llevar = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(
+              'Con ${item.nombre} te pasas por ${excedente.formatear(moneda)}',
+            ),
+            content: const Text('Puedes llevarlo igual; la app solo te avisa.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('No llevar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Agregar igual'),
+              ),
+            ],
+          ),
+        );
+        if (llevar != true || !context.mounted) return;
+      }
+    }
+    final casos = ref.read(casosListasProvider);
+    await casos.marcar(item.id, marcado: marcado);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            marcado
+                ? '${item.nombre} en el carrito'
+                : '${item.nombre} sin marcar',
+          ),
+          duration: const Duration(
+            seconds: ValoresConfigurables.segundosDeshacer,
+          ),
+          action: SnackBarAction(
+            label: 'Deshacer',
+            onPressed: () => casos.marcar(item.id, marcado: !marcado),
+          ),
+        ),
+      );
+  }
 
   Future<void> _renombrar(BuildContext context, WidgetRef ref) async {
     final nombre = await pedirTexto(
@@ -155,6 +246,11 @@ class _Contenido extends ConsumerWidget {
       );
     }
     if (eleccion == null) return;
+    // RN-88: lo gastado (estimado de lo tachado) contra el presupuesto.
+    final cuentas = CuentasCompraReglas.calcular(
+      lista.items,
+      lista.lista.presupuesto,
+    );
 
     final r = await ref
         .read(casosListasProvider)
@@ -164,6 +260,10 @@ class _Contenido extends ConsumerWidget {
           esPro: ref.read(esProProvider),
         );
     if (!context.mounted) return;
+    if (r is Exito) {
+      await _mostrarResumen(context, ref, cuentas.enElCarrito);
+      if (!context.mounted) return;
+    }
     switch (r) {
       case Exito(valor: final int nueva):
         mostrarAviso(context, 'Compra terminada. Los pendientes están aquí');
@@ -178,6 +278,48 @@ class _Contenido extends ConsumerWidget {
       case Fallo(:final mensaje):
         mostrarAviso(context, mensaje);
     }
+  }
+
+  /// RN-88: resumen al terminar la compra.
+  Future<void> _mostrarResumen(
+    BuildContext context,
+    WidgetRef ref,
+    Dinero gastado,
+  ) {
+    final moneda = ref.read(monedaActualProvider);
+    final presupuesto = lista.lista.presupuesto;
+    final diferencia = presupuesto == null
+        ? null
+        : Dinero(presupuesto.centavos - gastado.centavos);
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Compra terminada'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Gastado (estimado): ${gastado.formatear(moneda)}'),
+            if (presupuesto != null) ...[
+              Text('Presupuesto: ${presupuesto.formatear(moneda)}'),
+              const SizedBox(height: 8),
+              Text(
+                diferencia!.esNegativo
+                    ? 'Te pasaste por ${diferencia.formatear(moneda)}'
+                    : 'Te sobraron ${diferencia.formatear(moneda)}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Listo'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// RN-60 a RN-63: comparte la lista como archivo. Si tiene más productos
@@ -248,6 +390,8 @@ class _Contenido extends ConsumerWidget {
     final grupos = OrdenLista.agrupar(lista.items);
     final casos = ref.read(casosListasProvider);
     final terminada = lista.lista.archivadaEn;
+    final presupuesto = lista.lista.presupuesto;
+    final cuentas = CuentasCompraReglas.calcular(lista.items, presupuesto);
 
     return CustomScrollView(
       slivers: [
@@ -264,6 +408,7 @@ class _Contenido extends ConsumerWidget {
                     tooltip: 'Más opciones',
                     icon: const Icon(Icons.more_vert_rounded),
                     onSelected: (accion) => switch (accion) {
+                      _Accion.presupuesto => _editarPresupuesto(context, ref),
                       _Accion.renombrar => _renombrar(context, ref),
                       _Accion.compartir => _compartir(context, ref),
                       _Accion.terminar => _terminar(context, ref),
@@ -271,6 +416,10 @@ class _Contenido extends ConsumerWidget {
                     },
                     itemBuilder: (_) => [
                       if (!_archivada) ...const [
+                        PopupMenuItem(
+                          value: _Accion.presupuesto,
+                          child: Text('Presupuesto'),
+                        ),
                         PopupMenuItem(
                           value: _Accion.renombrar,
                           child: Text('Cambiar nombre'),
@@ -332,21 +481,32 @@ class _Contenido extends ConsumerWidget {
                   retraso: const Duration(milliseconds: 100),
                   child: _TarjetaResumen(resumen: resumen, moneda: moneda),
                 ),
-                if (!_archivada && !resumen.vacia) ...[
+                if (!_archivada && presupuesto != null) ...[
                   const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PantallaCompra(listaId: _id),
-                        ),
-                      ),
-                      icon: const Icon(Icons.shopping_cart_outlined),
-                      label: const Text('Modo compra'),
+                  EntradaAnimada(
+                    tipo: TipoEntrada.acercar,
+                    retraso: const Duration(milliseconds: 150),
+                    child: _TarjetaPresupuesto(
+                      presupuesto: presupuesto,
+                      cuentas: cuentas,
+                      moneda: moneda,
+                      onEditar: () => _editarPresupuesto(context, ref),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                ],
+                if (!_archivada && !resumen.vacia) ...[
+                  const SizedBox(height: 10),
+                  if (presupuesto == null) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _editarPresupuesto(context, ref),
+                        icon: const Icon(Icons.account_balance_wallet_outlined),
+                        label: const Text('Agregar presupuesto'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
@@ -390,8 +550,11 @@ class _Contenido extends ConsumerWidget {
                     grupo: grupo,
                     moneda: moneda,
                     soloLectura: _archivada,
+                    yaNoAlcanza: (item) =>
+                        presupuesto != null &&
+                        CuentasCompraReglas.yaNoAlcanza(cuentas, item.id),
                     onMarcar: (item, valor) =>
-                        casos.marcar(item.id, marcado: valor),
+                        _marcar(context, ref, item, valor),
                     onEditar: (item) => _editar(context, item),
                     onReordenar: (desde, hasta) =>
                         casos.reordenar(grupo.pendientes, desde, hasta),
@@ -475,12 +638,133 @@ class _TarjetaResumen extends StatelessWidget {
   }
 }
 
+/// RN-81 a RN-86: presupuesto de la lista. "Te quedan" = presupuesto − lo
+/// tachado; avisa si al comprar todo se pasa y cambia al color de alerta
+/// cuando queda poco.
+class _TarjetaPresupuesto extends StatelessWidget {
+  const _TarjetaPresupuesto({
+    required this.presupuesto,
+    required this.cuentas,
+    required this.moneda,
+    required this.onEditar,
+  });
+
+  final Dinero presupuesto;
+  final CuentasCompra cuentas;
+  final Moneda moneda;
+  final VoidCallback onEditar;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final etiqueta = TextStyle(fontSize: 14, color: esquema.onSurfaceVariant);
+    final teQuedan = cuentas.teQuedan!;
+    final cerca = CuentasCompraReglas.cercaDelLimite(cuentas, presupuesto);
+    final pasa = CuentasCompraReglas.excedenteSiCompraTodo(
+      cuentas,
+      presupuesto,
+    );
+    final avisoSinPrecio = CuentasCompraReglas.avisoSinPrecio(cuentas);
+    final usado = presupuesto.centavos <= 0
+        ? 1.0
+        : (cuentas.enElCarrito.centavos / presupuesto.centavos).clamp(0.0, 1.0);
+    final color = cerca ? esquema.error : esquema.primary;
+
+    return Tarjeta(
+      onTap: onEditar,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Presupuesto ${presupuesto.formatear(moneda)}',
+                  style: etiqueta,
+                ),
+              ),
+              Icon(Icons.edit_outlined, size: 18, color: esquema.primary),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            teQuedan.esNegativo ? 'Te pasaste por' : 'Te quedan',
+            style: etiqueta,
+          ),
+          Text(
+            teQuedan.formatear(moneda),
+            style: TextStyle(
+              fontFamily: Fuentes.titulos,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 8),
+          BarraProgreso(valor: usado, color: cerca ? esquema.error : null),
+          const SizedBox(height: 8),
+          Text(
+            'En el carrito ${cuentas.enElCarrito.formatear(moneda)} · '
+            'Falta comprar ${cuentas.faltaComprar.formatear(moneda)}',
+            style: etiqueta.copyWith(fontSize: 13),
+          ),
+          if (avisoSinPrecio != null)
+            Text(
+              '+ ${cuentas.sinPrecio} sin precio · $avisoSinPrecio',
+              style: etiqueta.copyWith(fontSize: 13),
+            ),
+          if (pasa != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'Si compras todo te pasas por ${pasa.formatear(moneda)}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: esquema.error,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// RN-87: la pantalla no se apaga mientras una lista activa está abierta.
+class _PantallaEncendida extends StatefulWidget {
+  const _PantallaEncendida({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PantallaEncendida> createState() => _PantallaEncendidaState();
+}
+
+class _PantallaEncendidaState extends State<_PantallaEncendida> {
+  @override
+  void initState() {
+    super.initState();
+    WakelockPlus.enable().catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    WakelockPlus.disable().catchError((_) {});
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Productos de una categoría: pendientes (se pueden arrastrar) y marcados.
 class _Grupo extends StatelessWidget {
   const _Grupo({
     required this.grupo,
     required this.moneda,
     required this.soloLectura,
+    required this.yaNoAlcanza,
     required this.onMarcar,
     required this.onEditar,
     required this.onReordenar,
@@ -489,6 +773,7 @@ class _Grupo extends StatelessWidget {
   final GrupoCategoria grupo;
   final Moneda moneda;
   final bool soloLectura;
+  final bool Function(ItemLista) yaNoAlcanza;
   final void Function(ItemLista, bool) onMarcar;
   final void Function(ItemLista) onEditar;
   final void Function(int desde, int hasta) onReordenar;
@@ -503,6 +788,7 @@ class _Grupo extends StatelessWidget {
       moneda: moneda,
       onMarcar: soloLectura ? null : (v) => onMarcar(item, v),
       onTap: soloLectura ? null : () => onEditar(item),
+      yaNoAlcanza: yaNoAlcanza(item),
     );
 
     return Column(

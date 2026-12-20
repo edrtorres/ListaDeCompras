@@ -310,28 +310,6 @@ final class CasosListas {
     return const Exito(null);
   }
 
-  /// RN-82 y RN-83: guarda el precio pagado al marcar. Vacío lo elimina.
-  Future<Resultado<void>> marcarConPrecioPagado(
-    int itemId,
-    bool marcado,
-    String precioTexto,
-  ) async {
-    if (!marcado) {
-      await _repo.actualizarItem(itemId, CambiosItem(marcado: false));
-      return const Exito(null);
-    }
-    Dinero? precio;
-    if (precioTexto.trim().isNotEmpty) {
-      final validado = Dinero.desdeTexto(precioTexto);
-      if (validado is Fallo<Dinero>) return Fallo(validado.mensaje);
-      precio = (validado as Exito<Dinero>).valor;
-    }
-    return _atomico(() async {
-      await _repo.actualizarItem(itemId, CambiosItem(marcado: true));
-      await _repo.actualizarPrecioPagado(itemId, precio);
-    });
-  }
-
   Future<void> quitarProducto(int itemId) => _repo.borrarItem(itemId);
 
   // ───────────────────────── Archivos recibidos ─────────────────────────

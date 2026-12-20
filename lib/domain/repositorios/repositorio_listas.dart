@@ -73,7 +73,6 @@ abstract interface class RepositorioListas {
   Future<ItemLista?> item(int id);
   Future<int> insertarItem(NuevoItem item);
   Future<void> actualizarItem(int id, CambiosItem cambios);
-  Future<void> actualizarPrecioPagado(int id, Dinero? precioPagado);
   Future<void> cambiarOrdenes(Map<int, int> ordenPorItem);
   Future<void> borrarItem(int id);
 

@@ -4,7 +4,7 @@ import '../entidades/cuentas_compra.dart';
 import '../entidades/item_lista.dart';
 import '../valores/dinero.dart';
 
-/// Cálculos puros del modo compra (RN-81 a RN-86).
+/// Cálculos puros del presupuesto de una lista (RN-81 a RN-86).
 abstract final class CuentasCompraReglas {
   /// RN-80: valida el presupuesto opcional.
   static Resultado<Dinero?> presupuesto(String texto) {
@@ -12,7 +12,8 @@ abstract final class CuentasCompraReglas {
     return Dinero.desdeTexto(texto);
   }
 
-  /// RN-81 y RN-83: usa precio pagado, luego estimado y excluye sin precio.
+  /// RN-81 y RN-83: cada costo es el estimado de RN-25; los productos sin
+  /// precio no suman.
   static CuentasCompra calcular(List<ItemLista> items, Dinero? presupuesto) {
     var carrito = 0;
     var pendiente = 0;
@@ -20,7 +21,7 @@ abstract final class CuentasCompraReglas {
     final costoPendiente = <int, Dinero?>{};
 
     for (final item in items) {
-      final costo = item.precioPagado ?? item.costoEstimado;
+      final costo = item.costoEstimado;
       if (item.marcado) {
         if (costo == null) {
           sinPrecio++;
