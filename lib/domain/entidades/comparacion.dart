@@ -105,7 +105,15 @@ final class ComparacionLista {
   final ResultadoRepartido? repartido;
   final ResultadoTienda? mejorUnLugar;
 
+  /// RN-42: ningún producto tiene un precio compatible en las tiendas
+  /// activas, así que no hay totales que comparar.
+  bool get nadaQueComparar =>
+      sinPrecioEnNinguna.isNotEmpty &&
+      tiendas.every((resultado) => resultado.totalProductos == 0);
+
+  /// RN-41: hay productos con precio, pero ninguna tienda los tiene todos.
   bool get ningunaTiendaCompleta =>
+      !nadaQueComparar &&
       mejorUnLugar == null &&
       tiendas.isNotEmpty &&
       !tiendas.any((resultado) => resultado.esCompleta);

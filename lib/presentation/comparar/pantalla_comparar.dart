@@ -175,6 +175,23 @@ class _UnoSolo extends StatelessWidget {
         child: Text('Agrega tiendas y precios en el Catálogo para comparar.'),
       );
     }
+    // RN-42: si ningún producto tiene precio compatible, no se muestran
+    // tiendas en L 0.00: solo qué falta y cómo resolverlo.
+    if (comparacion.nadaQueComparar) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Tarjeta(
+            child: Text(
+              'Ningún producto de esta lista tiene un precio que se pueda '
+              'comparar. Revisa las unidades o agrega precios en el Catálogo.',
+            ),
+          ),
+          const SizedBox(height: 10),
+          _SinPrecio(comparacion: comparacion, listaId: listaId, abrir: abrir),
+        ],
+      );
+    }
     final destacada = comparacion.destacada;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

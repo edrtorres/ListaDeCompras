@@ -297,7 +297,9 @@ void main() {
       ]);
       expect(resultado.avisosUnidad, {
         10: 'hay precios por unidad, pero en la lista está en litros',
-      });
+      }); // RN-42: sin nada que comparar no hay aviso de "tienda incompleta".
+      expect(resultado.nadaQueComparar, isTrue);
+      expect(resultado.ningunaTiendaCompleta, isFalse);
     });
 
     test('un precio de una tienda inactiva no cuenta para el aviso', () {

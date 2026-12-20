@@ -5,8 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lista de compras · App para Android</title>
   <meta name="description" content="Lista de compras para Android: anota lo que vas a comprar, compara precios entre tiendas y controla tu presupuesto. Sin cuenta y sin internet. Hecha en Honduras.">
+  <meta property="og:title" content="Lista de compras · App para Android">
+  <meta property="og:description" content="Anota tu súper, compara precios entre tiendas y no te pases del presupuesto. Sin cuenta y sin internet.">
+  <meta property="og:image" content="capturas/lista.webp">
+  <meta name="theme-color" content="#1e8048">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/SpaceGrotesk.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="estilos.css">
+  <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
   <header class="barra">
@@ -14,60 +20,144 @@
       <a class="marca" href="./"><img src="icono.svg" alt="">Lista de compras</a>
       <nav aria-label="Principal">
         <a href="#funciones">Funciones</a>
+        <a href="#planes">Planes</a>
         <a href="politica-de-privacidad.html">Privacidad</a>
       </nav>
     </div>
   </header>
 
   <main>
-    <section class="contenedor portada">
-      <div>
-        <span class="etiqueta entrar">Próximamente en Google Play</span>
-        <h1 class="entrar d1">Tu súper, ordenado y sin pasarte del presupuesto.</h1>
-        <p class="entrada entrar d2">Anota lo que vas a comprar, guarda los precios de tus tiendas y descubre dónde te sale más barato. Todo se queda en tu teléfono: sin cuenta y sin internet.</p>
-        <div class="acciones entrar d2">
-          <a class="boton principal" href="#funciones">Ver funciones</a>
-          <a class="boton secundario" href="politica-de-privacidad.html">Política de privacidad</a>
+    <!-- Portada -->
+    <section class="portada">
+      <div class="contenedor portada-rejilla">
+        <div class="portada-texto">
+          <span class="insignia entrar"><span class="punto"></span>Próximamente en Google Play</span>
+          <h1 class="entrar d1">Tu súper, ordenado y <em>sin pasarte</em> del presupuesto.</h1>
+          <p class="entrada entrar d2">Anota lo que vas a comprar, guarda los precios de tus tiendas y descubre dónde te sale más barato. Todo se queda en tu teléfono: sin cuenta y sin internet.</p>
+          <div class="acciones entrar d3">
+            <a class="boton principal" href="#funciones">Ver cómo funciona</a>
+            <a class="boton secundario" href="politica-de-privacidad.html">Política de privacidad</a>
+          </div>
+          <ul class="datos entrar d3" aria-label="En resumen">
+            <li><strong>0</strong><span>cuentas que crear</span></li>
+            <li><strong>100 %</strong><span>sin internet</span></li>
+            <li><strong>L</strong><span>lempiras por defecto</span></li>
+          </ul>
+        </div>
+        <div class="portada-telefonos" aria-hidden="true">
+          <figure class="telefono atras izquierda entrar d2"><img src="capturas/mis_listas.webp" alt="" width="600" height="1228"></figure>
+          <figure class="telefono atras derecha entrar d3"><img src="capturas/comparar.webp" alt="" width="600" height="1228"></figure>
+          <figure class="telefono frente entrar d1"><img src="capturas/lista.webp" alt="" width="600" height="1228"></figure>
+          <div class="chip-flotante chip-total entrar d3"><small>Total estimado</small><strong>L 1,047.00</strong></div>
+          <div class="chip-flotante chip-ahorro entrar d3"><small>Más barato</small><strong>Mercado Central</strong></div>
         </div>
       </div>
-      <div class="telefono entrar d1" role="img" aria-label="Ejemplo de una lista en la app: Súper de la semana, 3 de 5 productos en el carrito, total estimado L 845.50">
-        <div class="titulo">Súper de la semana</div>
-        <div class="resumen"><span>3 de 5 en el carrito</span><strong>L 845.50</strong></div>
-        <div class="progreso"><span></span></div>
-        <div class="fila tachada"><span class="casilla lista"></span><span class="nombre">Arroz<small>5 lb</small></span><span class="precio">L 110.00</span></div>
-        <div class="fila tachada"><span class="casilla lista"></span><span class="nombre">Frijoles rojos<small>3 lb</small></span><span class="precio">L 90.00</span></div>
-        <div class="fila tachada"><span class="casilla lista"></span><span class="nombre">Leche<small>1 galón</small></span><span class="precio">L 125.50</span></div>
-        <div class="fila"><span class="casilla"></span><span class="nombre">Pollo<small>4 lb</small></span><span class="precio">L 280.00</span></div>
-        <div class="fila"><span class="casilla"></span><span class="nombre">Café<small>1 lb</small></span><span class="precio">L 240.00</span></div>
-      </div>
     </section>
 
-    <section class="contenedor" id="funciones">
-      <h2>Todo lo que necesitas para ir de compras</h2>
-      <div class="rejilla">
-        <article class="tarjeta"><div class="icono" aria-hidden="true">📝</div><h3>Listas claras</h3><p>Productos por categoría, con cantidad en libras, kilos, litros, galones, unidades o paquetes. Marca lo que ya echaste al carrito.</p></article>
-        <article class="tarjeta"><div class="icono" aria-hidden="true">🏷️</div><h3>Precios por tienda</h3><p>Guarda el precio de cada producto en tus tiendas, con su presentación. La app compara por libra, litro o unidad y avisa cuando un precio ya está viejo.</p></article>
-        <article class="tarjeta"><div class="icono" aria-hidden="true">⚖️</div><h3>Dónde sale más barato</h3><p>Compara tu lista completa entre tiendas y te dice cuál conviene, o si vale la pena repartir la compra.</p></article>
-        <article class="tarjeta"><div class="icono" aria-hidden="true">🛒</div><h3>Modo compra con presupuesto</h3><p>Pon cuánto dinero llevas y ve cuánto te queda mientras compras. Te avisa antes de pasarte, sin bloquearte.</p></article>
-        <article class="tarjeta"><div class="icono" aria-hidden="true">📲</div><h3>Comparte por WhatsApp</h3><p>Envía tu lista como archivo. Quien la recibe la abre en su app y obtiene su propia copia.</p></article>
-        <article class="tarjeta"><div class="icono" aria-hidden="true">🔒</div><h3>Tus datos son tuyos</h3><p>Sin cuenta, sin servidor y sin publicidad. Funciona sin internet. Lempiras por defecto, y puedes escribir el símbolo de tu moneda.</p></article>
+    <!-- Funciones, cada una con su captura -->
+    <section id="funciones" class="funciones">
+      <div class="contenedor">
+        <p class="antetitulo">Funciones</p>
+        <h2>Todo lo que necesitas para ir de compras</h2>
       </div>
+
+      <article class="revelar contenedor funcion">
+        <figure class="telefono"><img src="capturas/lista.webp" alt="Lista Súper de la semana: 5 de 12 productos en el carrito, 42 %, total estimado L 1,047.00, productos agrupados por categoría con su costo" width="600" height="1228" loading="lazy"></figure>
+        <div class="funcion-texto">
+          <span class="numero">01</span>
+          <h3>Listas claras, por categoría</h3>
+          <p>Agrega productos con su cantidad en libras, kilos, litros, galones, unidades o paquetes. La app los ordena por categoría, suma el total estimado y te muestra cuánto llevas.</p>
+          <ul class="puntos">
+            <li>Sugiere lo que compras seguido</li>
+            <li>Arrastra para cambiar el orden</li>
+            <li>Al terminar, pasa lo pendiente a una lista nueva</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="revelar contenedor funcion invertida">
+        <figure class="telefono"><img src="capturas/comparar.webp" alt="Pantalla Dónde sale más barato: Mercado Central L 1,066.00 marcado como más barato frente a Súper Ahorro L 1,109.00" width="600" height="1228" loading="lazy"></figure>
+        <div class="funcion-texto">
+          <span class="numero">02</span>
+          <h3>Dónde sale más barato</h3>
+          <p>Compara tu lista completa entre tus tiendas y te dice cuál conviene. Con Pro, también te dice si vale la pena repartir la compra entre varias tiendas.</p>
+          <ul class="puntos">
+            <li>Compara por libra, litro o unidad</li>
+            <li>Avisa si un precio ya está viejo</li>
+            <li>Avisa si la unidad de la lista no coincide con la del precio</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="revelar contenedor funcion">
+        <figure class="telefono"><img src="capturas/compra.webp" alt="Modo compra: presupuesto L 1,500.00, te quedan L 964.00, lista de productos por agarrar con casillas grandes" width="600" height="1228" loading="lazy"></figure>
+        <div class="funcion-texto">
+          <span class="numero">03</span>
+          <h3>Modo compra con presupuesto</h3>
+          <p>Pon cuánto dinero llevas y ve cuánto te queda mientras echas cosas al carrito. Te avisa antes de pasarte, pero nunca te bloquea.</p>
+          <ul class="puntos">
+            <li>Casillas grandes, fáciles de tocar con una mano</li>
+            <li>Anota lo que de verdad pagaste</li>
+            <li>La pantalla no se apaga mientras compras</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="revelar contenedor funcion invertida">
+        <div class="par-telefonos">
+          <figure class="telefono"><img src="capturas/catalogo.webp" alt="Catálogo de productos con buscador y filtros por categoría" width="600" height="1228" loading="lazy"></figure>
+          <figure class="telefono bajo"><img src="capturas/precios.webp" alt="Precios del arroz: Súper Ahorro L 22.00 por libra y Mercado Central L 24.00 por libra" width="600" height="1228" loading="lazy"></figure>
+        </div>
+        <div class="funcion-texto">
+          <span class="numero">04</span>
+          <h3>Tus precios, por tienda</h3>
+          <p>Guarda el precio de cada producto en cada tienda, con su presentación. La app calcula el precio por unidad y te muestra el más barato.</p>
+          <ul class="puntos">
+            <li>Busca y filtra por categoría</li>
+            <li>Historial de precios con Pro</li>
+          </ul>
+        </div>
+      </article>
     </section>
 
-    <section class="contenedor">
+    <!-- Más funciones, en corto -->
+    <section class="revelar contenedor extras">
+      <article class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+        <h3>Comparte por WhatsApp</h3>
+        <p>Envía tu lista como archivo. Quien la recibe la abre en su app y obtiene su propia copia.</p>
+      </article>
+      <article class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <h3>Tus datos son tuyos</h3>
+        <p>Sin cuenta, sin servidor y sin publicidad. Todo se guarda solo en tu teléfono.</p>
+      </article>
+      <article class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>
+        <h3>Tu moneda</h3>
+        <p>Lempiras por defecto. Si compras en otro país, escribe el símbolo de tu moneda en Ajustes.</p>
+      </article>
+    </section>
+
+    <!-- Planes -->
+    <section id="planes" class="contenedor">
+      <p class="antetitulo">Planes</p>
       <h2>Gratis, con Pro opcional</h2>
-      <div class="planes">
-        <article class="tarjeta">
+      <div class="revelar planes">
+        <article class="tarjeta plan">
           <h3>Gratis</h3>
+          <p class="precio-plan">L 0</p>
           <ul>
             <li>Hasta 3 listas activas</li>
             <li>Hasta 2 tiendas</li>
             <li>Comparador “en un solo lugar”</li>
             <li>Modo compra y presupuesto</li>
+            <li>Compartir por archivo</li>
           </ul>
         </article>
-        <article class="tarjeta pro">
-          <h3>Pro · un solo pago</h3>
+        <article class="tarjeta plan pro">
+          <h3>Pro</h3>
+          <p class="precio-plan">Un solo pago</p>
           <ul>
             <li>Listas y tiendas sin límite</li>
             <li>Reparto de la compra entre tiendas</li>
@@ -75,6 +165,15 @@
             <li>Si dejas Pro, no se borra nada</li>
           </ul>
         </article>
+      </div>
+    </section>
+
+    <!-- Cierre -->
+    <section class="contenedor cierre">
+      <div class="revelar cierre-caja">
+        <img src="icono.svg" alt="" width="72" height="72">
+        <h2>Muy pronto en Google Play</h2>
+        <p>Hecha en Honduras, para hacer el súper más fácil.</p>
       </div>
     </section>
   </main>
@@ -85,5 +184,22 @@
       <span><a href="politica-de-privacidad.html">Política de privacidad</a> · <a href="mailto:etorres504hn@gmail.com">etorres504hn@gmail.com</a></span>
     </div>
   </footer>
+  <script>
+    // Muestra cada sección con una animación suave cuando entra en pantalla.
+    const elementos = document.querySelectorAll(".revelar");
+    if (!("IntersectionObserver" in window)) {
+      elementos.forEach((e) => e.classList.add("visible"));
+    } else {
+      const observador = new IntersectionObserver((entradas) => {
+        entradas.forEach((entrada) => {
+          if (entrada.isIntersecting) {
+            entrada.target.classList.add("visible");
+            observador.unobserve(entrada.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      elementos.forEach((e) => observador.observe(e));
+    }
+  </script>
 </body>
 </html>
