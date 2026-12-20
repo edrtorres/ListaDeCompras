@@ -152,6 +152,12 @@ Las reglas no las cubren. Se implementaron así y hay que pasarlas a `docs/regla
 7. **Problema en RN-34/RN-36**: paquete y unidad son de la misma dimensión y se comparan 1 a 1 (un paquete de 10 tortillas "vale" lo mismo que 1 tortilla). Afecta RN-25 ahora y el comparador después. Propuesta: tratar paquete como dimensión propia (solo se compara con paquete).
 8. **Diseño**: no se pusieron la etiqueta "En curso"/"Sábado" de las tarjetas ni el botón de buscar de "Mis listas" (no hay regla); "Comprar", "Compartir" y "Ver dónde sale más barato" llegan en sus etapas. Los chips elegidos y el "+" usan verde intenso (en el diseño eran lima), según la paleta clara.
 
+### Mejoras anotadas por Edwin (para hacer más adelante)
+
+Comentarios de uso que no son errores. No cambian reglas por sí solos; cuando se trabajen, proponer la solución (y la regla, si hace falta) y esperar su visto bueno.
+
+1. **Cantidad con decimales poco intuitiva** (2026-12-20): en "Agregar producto" la unidad por defecto es "unidad", así que el teclado no deja escribir decimales hasta que el usuario elige lb, kg, litro o galón (RN-21, RN-22). Confunde. Buscar una forma más clara (por ejemplo, poner la unidad antes que la cantidad, una nota bajo el campo o sugerir la unidad según el producto).
+
 ## 8. Comandos útiles (PowerShell, en la carpeta del proyecto)
 
 ```powershell

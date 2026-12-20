@@ -27,7 +27,7 @@ class EntradaAnimada extends StatefulWidget {
   /// Retraso escalonado para el elemento [indice] de una lista
   /// (como `.fx-list` del diseño: +60 ms cada uno, hasta el octavo).
   static Duration escalonado(int indice) =>
-      Duration(milliseconds: 200 + 60 * (indice.clamp(0, 7)));
+      Duration(milliseconds: 300 + 120 * (indice.clamp(0, 7)));
 
   final Widget child;
   final TipoEntrada tipo;
@@ -42,7 +42,7 @@ class _EntradaAnimadaState extends State<EntradaAnimada>
   late final AnimationController _control = AnimationController(
     vsync: this,
     duration: Duration(
-      milliseconds: widget.tipo == TipoEntrada.acercar ? 600 : 500,
+      milliseconds: widget.tipo == TipoEntrada.acercar ? 1200 : 1000,
     ),
   );
   bool _iniciado = false;

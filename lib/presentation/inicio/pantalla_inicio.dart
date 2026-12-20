@@ -66,8 +66,10 @@ class _PantallaInicioState extends ConsumerState<PantallaInicio> {
       titulo: 'Catálogo',
       subtitulo: 'Productos, tiendas y precios',
       icono: Icons.sell_outlined,
-      vacioTitulo: 'Tu catálogo está vacío',
-      vacioMensaje: 'Aquí verás tus productos y el precio en cada tienda.',
+      vacioTitulo: 'Catálogo',
+      vacioMensaje:
+          'El catálogo llega en una próxima versión. Los productos que '
+          'agregas a tus listas ya se guardan aquí.',
     ),
     _ => _seccionVacia(
       titulo: 'Ajustes',
