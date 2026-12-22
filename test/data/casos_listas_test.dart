@@ -328,6 +328,30 @@ void main() {
         expect(todos.single.orden, 1);
       },
     );
+
+    for (final (editadaTachada, otraTachada, resultado) in [
+      (true, true, true),
+      (true, false, false),
+      (false, true, false),
+      (false, false, false),
+    ]) {
+      test('RN-24 · al juntarse, tachada solo si las dos lo estaban '
+          '(editada: $editadaTachada, otra: $otraTachada)', () async {
+        final lista = await nuevaLista();
+        await agregar(lista, form('Tomate', cantidad: '2', unidad: Unidad.lb));
+        await agregar(lista, form('Tomate', cantidad: '3', unidad: Unidad.kg));
+        final filas = await items(lista);
+        await casos.marcar(filas[0].id, marcado: otraTachada);
+        await casos.marcar(filas[1].id, marcado: editadaTachada);
+        await casos.editarProducto(
+          filas[1].id,
+          form('Tomate', cantidad: '1', unidad: Unidad.lb).formulario,
+        );
+        final queda = (await items(lista)).single;
+        expect(queda.cantidad, const Cantidad(3000));
+        expect(queda.marcado, resultado);
+      });
+    }
   });
 
   group('RN-26 y RN-28 · Marcar', () {

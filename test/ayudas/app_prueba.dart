@@ -10,6 +10,7 @@ import 'package:listadecompras/app/dependencias.dart';
 import 'package:listadecompras/data/base_datos/base_datos.dart';
 import 'package:listadecompras/domain/entidades/lista_compartida.dart';
 import 'package:listadecompras/domain/repositorios/repositorio_archivos.dart';
+import 'package:listadecompras/domain/repositorios/servicio_enlaces.dart';
 import 'package:listadecompras/domain/textos/textos.dart';
 import 'package:listadecompras/domain/valores/idioma.dart';
 import 'package:listadecompras/presentation/comun/boton_icono.dart';
@@ -27,6 +28,7 @@ List<Override> overridesDePrueba(BaseDatos bd) => [
   versionAppProvider.overrideWith((ref) async => '1.0.0'),
   facturacionActivaProvider.overrideWithValue(false),
   repositorioArchivosProvider.overrideWithValue(ArchivosDePrueba()),
+  servicioEnlacesProvider.overrideWithValue(EnlacesDePrueba()),
   // RN-56: las pruebas corren con el teléfono en español.
   idiomaTelefonoProvider.overrideWithValue(Idioma.espanol),
 ];
@@ -81,6 +83,17 @@ Future<void> esperarBase(WidgetTester tester, {int veces = 6}) async {
 Future<void> cerrar(WidgetTester tester, BaseDatos bd) async {
   await tester.pumpWidget(const SizedBox());
   await bd.close();
+}
+
+/// RN-58: sin Android; las direcciones abiertas solo se anotan.
+final class EnlacesDePrueba implements ServicioEnlaces {
+  static final abiertos = <String>[];
+
+  @override
+  Future<bool> abrir(String direccion) async {
+    abiertos.add(direccion);
+    return true;
+  }
 }
 
 /// Archivos sin Android: no llega ninguno y compartir solo se anota.

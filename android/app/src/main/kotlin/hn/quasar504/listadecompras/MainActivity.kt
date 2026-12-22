@@ -1,6 +1,7 @@
 package hn.quasar504.listadecompras
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -42,6 +43,22 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        // RN-58: abre la política de privacidad (https) y el correo (mailto).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CANAL_ENLACES)
+            .setMethodCallHandler { llamada, resultado ->
+                if (llamada.method != "abrir") return@setMethodCallHandler resultado.notImplemented()
+                val direccion = llamada.argument<String>("direccion")
+                val uri = direccion?.let(Uri::parse)
+                if (uri == null || (uri.scheme != "https" && uri.scheme != "mailto")) {
+                    return@setMethodCallHandler resultado.success(false)
+                }
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    resultado.success(true)
+                } catch (e: ActivityNotFoundException) {
+                    resultado.success(false)
+                }
+            }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -112,6 +129,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val CANAL = "hn.quasar504.listadecompras/archivos"
+        const val CANAL_ENLACES = "hn.quasar504.listadecompras/enlaces"
         const val PEDIDO_ELEGIR = 504
     }
 }

@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../data/archivos/repositorio_archivos_android.dart';
 import '../data/base_datos/base_datos.dart';
+import '../data/enlaces/servicio_enlaces_android.dart';
 import '../data/repositorios/repositorio_ajustes_drift.dart';
 import '../data/repositorios/repositorio_catalogo_drift.dart';
 import '../data/repositorios/repositorio_listas_drift.dart';
@@ -21,6 +22,7 @@ import '../domain/repositorios/repositorio_archivos.dart';
 import '../domain/repositorios/repositorio_catalogo.dart';
 import '../domain/repositorios/repositorio_listas.dart';
 import '../domain/repositorios/servicio_compra_pro.dart';
+import '../domain/repositorios/servicio_enlaces.dart';
 import '../domain/entidades/producto.dart';
 import '../domain/entidades/tienda.dart';
 import '../domain/valores/apariencia.dart';
@@ -63,6 +65,11 @@ final repositorioArchivosProvider = Provider<RepositorioArchivos>((ref) {
   ref.onDispose(repo.dispose);
   return repo;
 });
+
+/// RN-58: política de privacidad y correo de contacto.
+final servicioEnlacesProvider = Provider<ServicioEnlaces>(
+  (ref) => ServicioEnlacesAndroid(),
+);
 
 final repositorioCatalogoProvider = Provider<RepositorioCatalogo>(
   (ref) => RepositorioCatalogoDrift(ref.watch(baseDatosProvider)),

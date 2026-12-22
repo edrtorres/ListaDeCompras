@@ -481,4 +481,31 @@ final class TextosApp {
       _t('Presupuesto L 5,000.00', 'Budget L 5,000.00');
   String get teQuedanEjemplo => _t('Te quedan L 1,350.00', 'L 1,350.00 left');
   String get tituloApp => _t('Lista de compras', 'Shopping List');
+
+  // ───────────────────── Acerca de y créditos (RN-58) ─────────────────────
+  String get acercaDe => _t('Acerca de y créditos', 'About and credits');
+  String get gratis => _t('Gratis', 'Free');
+  String versionYPlan(String version, String plan) =>
+      _t('Versión $version · $plan', 'Version $version · $plan');
+  String get equipo => _t('Equipo', 'Team');
+  String get ideaYDesarrollo => _t('Idea y desarrollo', 'Idea and development');
+  String get tipografiasYRecursos =>
+      _t('Tipografías y recursos', 'Fonts and resources');
+  String get licenciaOfl => 'SIL Open Font License 1.1';
+  String get licenciaApache => 'Apache License 2.0';
+  String get licencias => _t('Licencias', 'Licenses');
+  String get contactoYPrivacidad =>
+      _t('Contacto y privacidad', 'Contact and privacy');
+  String get contactoYSoporte =>
+      _t('Contacto y soporte', 'Contact and support');
+  String get politicaDePrivacidad =>
+      _t('Política de privacidad', 'Privacy policy');
+  String get noSePudoAbrir => _t(
+    'No hay una app en el teléfono para abrir esto',
+    'There is no app on this phone to open this',
+  );
+  String piAcerca(String autor) => _t(
+    'Tus datos se guardan solo en tu teléfono. © 2026 $autor',
+    'Your data stays only on your phone. © 2026 $autor',
+  );
 }

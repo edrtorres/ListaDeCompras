@@ -355,7 +355,8 @@ final class CasosListas {
   /// se cambia en el catálogo (RN-23, RN-38).
   ///
   /// Si queda con la misma unidad que otra fila del mismo producto, las dos
-  /// se juntan en esa fila (RN-24). Los costos se derivan de precios de tienda.
+  /// se juntan en esa fila (RN-24), que queda tachada solo si las dos lo
+  /// estaban. Los costos se derivan de precios de tienda.
   Future<Resultado<void>> editarProducto(
     int itemId,
     FormularioProducto formulario,
@@ -392,9 +393,13 @@ final class CasosListas {
           .firstOrNull;
 
       if (otra != null) {
+        // RN-24: tachada solo si las dos ya estaban tachadas.
         await _repo.actualizarItem(
           otra.id,
-          CambiosItem(cantidad: _sumar(otra.cantidad, cantidad)),
+          CambiosItem(
+            cantidad: _sumar(otra.cantidad, cantidad),
+            marcado: otra.marcado && item.marcado,
+          ),
         );
         await _repo.borrarItem(item.id);
         return;

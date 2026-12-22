@@ -16,6 +16,7 @@ import '../comun/dialogos.dart';
 import '../comun/fondo_app.dart';
 import '../comun/pro.dart';
 import '../comun/tarjeta.dart';
+import '../acerca/pantalla_acerca.dart';
 import '../textos/textos_app.dart';
 
 /// RN-50 a RN-53: símbolo de moneda y ajustes configurables.
@@ -288,6 +289,21 @@ class PantallaAjustes extends ConsumerWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              // RN-58: versión, créditos, contacto y política de privacidad.
+              Tarjeta(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: Text(context.t.acercaDe),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PantallaAcerca(),
+                    ),
+                  ),
                 ),
               ),
             ],

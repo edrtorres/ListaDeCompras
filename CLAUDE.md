@@ -57,6 +57,7 @@ lib/
     splash/        Splash animado 3D
     inicio/        Contenedor con barra inferior: Listas, Catálogo, Resumen, Ajustes
     panel/         Pestaña Resumen (RN-90 a RN-97): pantalla_panel.dart y graficos.dart (cifras y barras animadas)
+    acerca/        Acerca de y créditos (RN-58), se abre desde Ajustes; enlaces con ServicioEnlaces (canal `hn.quasar504.listadecompras/enlaces` en MainActivity, solo https y mailto)
     listas/        Mis listas, lista abierta, agregar/editar producto
   app/             Raíz de composición: app.dart (MaterialApp) y dependencias.dart (providers)
 test/              domain/, data/, presentation/ (misma estructura que lib/)
@@ -147,12 +148,12 @@ Resumen de lo clave:
 - `data`: esquema Drift (hoy v7) con las tablas `Ajustes`, `Tiendas`, `Productos`, `Precios` (único por producto y tienda), `HistorialPrecios`, `Listas` (con presupuesto; la v4 quitó los campos de partes de enlace) e `ItemsLista` (con orden y marcado; el costo estimado se deriva de precios vigentes por tienda, y en una lista archivada es el costo guardado al terminar, RN-15). Las llaves foráneas están activadas y el borrado en cascada sigue RN-30 y RN-37.
 - `presentation`: tema claro de la app y tema oscuro del splash (ver sección 6), `FondoApp` menta con anillos, `Tarjeta` blanca, splash animado (bolsa en 3D, chips, tarjeta de presupuesto; espera a que abra la base de datos; se salta tocando; respeta "reducir movimiento") y `PantallaInicio` con barra inferior y estados vacíos. El botón "Nueva lista" solo muestra un aviso por ahora.
 - Android: ícono adaptativo vectorial con capa monocromática (`res/mipmap-anydpi/ic_launcher.xml`, `res/drawable/ic_launcher_*.xml`), arranque nativo **sin ícono** (pedido de Edwin: no debe verse otra pantalla antes del splash animado). Android 12+ obliga a mostrar su splash del sistema, así que en `values-v31/styles.xml` lleva un ícono transparente (`drawable/splash_vacio.xml`) y el verde `splash_medio`; en Android 8 a 11 `launch_background.xml` es solo el degradado del splash de Flutter. Nombre visible "Lista de compras". No se usan `flutter_launcher_icons` ni `flutter_native_splash` porque daban conflictos de versiones.
-- **Fuentes** (2026-12-19): `assets/fuentes/Inter.ttf` y `SpaceGrotesk.ttf` (variables, del repositorio oficial google/fonts) con sus licencias `OFL-*.txt`. Un solo archivo por familia basta: se comprobó que Flutter aplica `FontWeight` al eje de grosor. Space Grotesk en títulos y números grandes (display, headline, titleLarge; constantes en `tema/fuentes.dart`), Inter en lo demás. **La pantalla "Acerca de y créditos" debe mencionar las dos fuentes y su licencia OFL.**
+- **Fuentes** (2026-12-19): `assets/fuentes/Inter.ttf` y `SpaceGrotesk.ttf` (variables, del repositorio oficial google/fonts) con sus licencias `OFL-*.txt`. Un solo archivo por familia basta: se comprobó que Flutter aplica `FontWeight` al eje de grosor. Space Grotesk en títulos y números grandes (display, headline, titleLarge; constantes en `tema/fuentes.dart`), Inter en lo demás. La pantalla "Acerca de y créditos" (`presentation/acerca/`, RN-58) menciona las dos fuentes con su licencia OFL y Material Icons (Apache 2.0).
 - La app se revisó en el emulador (Android 17). La versión debug tarda unos 3.5 s en arrancar y "se come" parte del splash: para revisar el splash usa la release.
 
 ### Pendientes de la Etapa 1
 
-1. **Ícono de Google Play** de 512 × 512 PNG (diseño `IconoPlay`): se necesita para la Etapa 9.
+1. ~~Ícono de Google Play~~: hecho el 2026-12-21 en `docs/play/icono-512.png`. En `docs/play/` también están la imagen destacada, las capturas de la ficha (es y en, 1080 × 1920), los textos de la ficha (`ficha-de-la-tienda.md`) y las respuestas de seguridad de los datos (`seguridad-de-los-datos.md`). Si cambian permisos, SDK o lo que la app envía, actualiza ese formulario y la política.
 2. **Firma de release**: `build.gradle.kts` ya lee la llave de subida de `android/key.properties` (no se sube a GitHub). Mientras ese archivo no exista, el release se firma con la llave de depuración, que Google Play rechaza. Falta que Edwin cree la llave (`keytool`) y la guarde en un lugar seguro.
 
 ### Qué tiene la Etapa 2
@@ -161,7 +162,7 @@ Resumen de lo clave:
 - **Datos**: `RepositorioListasDrift` (listas, productos de lista, costos derivados de precios de tiendas activas y usos para sugerencias) y `RepositorioAjustesDrift` (solo lee la moneda; Ajustes llega en la Etapa 6).
 - **Pantallas**: Mis listas (tarjetas con progreso y total, sección "Compras terminadas"), lista abierta (resumen, categorías, casillas de 48 px, arrastrar para ordenar, menú: cambiar nombre, compartir, terminar compra, eliminar), agregar/editar producto (compras frecuentes, cantidad con − y +, chips de unidad y categoría; sin campo de precio). Las listas archivadas se abren solo para leer.
 - `esProProvider` devuelve siempre `false` hasta la Etapa 8.
-- 98 pruebas que pasan (hoy 252).
+- 98 pruebas que pasan (hoy 257).
 
 ### Decisiones de la Etapa 2 (resueltas por Edwin el 2026-12-21)
 
@@ -190,10 +191,10 @@ Quedó pendiente (necesita decisión o permiso de Edwin):
 
 1. ~~Abrir enlaces directo en la app~~: ya no aplica, se comparte por archivo (2026-12-20).
 2. ~~RN-84 desde la lista normal~~: ya no aplica; no hay modo compra ni precio pagado (2026-12-20).
-3. **Pantalla "Acerca de y créditos"** (fuentes OFL): no existe todavía.
+3. ~~Pantalla "Acerca de y créditos"~~: hecha el 2026-12-21 (RN-58).
 4. ~~Decisión 5 (paquete = unidad)~~: resuelta el 2026-12-21 (paquete es dimensión propia).
 5. ~~Listas archivadas~~: resuelto el 2026-12-21 (Edwin: "los totales de compras cerradas no se mueven"). Al archivar, `archivarLista` guarda el costo y la tienda de cada producto (`costoGuardadoCentavos`, `tiendaGuardada`; `data/base_datos/montos_guardados.dart`) y una lista archivada muestra esos montos. La base de datos v7 los llenó para las compras ya terminadas.
-6. **Editar un producto que se junta con otro** (misma unidad): la fila que queda pierde el marcado y el precio pagado de la otra.
+6. ~~Editar un producto que se junta con otro~~: corregido el 2026-12-21 (RN-24): la fila que queda está tachada solo si las dos lo estaban.
 7. ~~Capas~~: resuelto el 2026-12-21. Las pantallas usan la interfaz `ServicioCompraPro` del dominio (`domain/repositorios/servicio_compra_pro.dart`); `ServicioFacturacion` de `data` la implementa. Ninguna pantalla importa `data`.
 
 ### Cambios del 2026-12-20 (pedidos por Edwin)
@@ -209,7 +210,7 @@ Quedó pendiente (necesita decisión o permiso de Edwin):
 3. **Moneda escrita**: `Moneda` es una clase con `simbolo` (`Moneda.desdeTexto`, `Moneda.defecto`). Se guarda en la clave `simboloMoneda`; si no existe, se lee el código antiguo `moneda` (HNL → L, etc.).
 4. **Error corregido**: los diálogos de Ajustes y de Modo compra (presupuesto y precio pagado) desechaban su controlador antes de cerrarse y la pantalla fallaba. Ahora todos usan `pedirTexto` (`comun/dialogos.dart`), que es dueño de su controlador.
 
-5. **Página web** (`web/`): presentación de la app y política de privacidad, con la paleta y las fuentes de la app. Si cambia lo que la app guarda, envía o pide (permisos, Pro, compartir), **actualiza la política** y su fecha. Falta enlazarla desde la app (pantalla "Acerca de y créditos") y en la ficha de Google Play.
+5. **Página web** (`web/`): presentación de la app y política de privacidad, con la paleta y las fuentes de la app. Si cambia lo que la app guarda, envía o pide (permisos, Pro, compartir), **actualiza la política** y su fecha. Está enlazada desde "Acerca de y créditos"; falta ponerla en Play Console.
 
 6. **Productos solo desde el catálogo** (RN-20, RN-23, RN-29 nueva, RN-30, RN-38 nueva, RN-65):
    - En una lista ya no se crean productos: "Agregar producto" es un buscador del catálogo (`BusquedaCatalogo`, `reglas/busqueda_catalogo.dart`) con las compras frecuentes. `CasosListas.agregarProducto(listaId, productoId, formulario)`; `FormularioProducto` solo lleva cantidad y unidad.
