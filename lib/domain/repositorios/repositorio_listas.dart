@@ -50,6 +50,7 @@ abstract interface class RepositorioListas {
   Stream<ListaConItems?> observarLista(int id);
   Future<Lista?> lista(int id);
   Future<int> contarListasActivas();
+  Future<int> contarProductos();
   Future<int> crearLista(String nombre, DateTime creadaEn);
   Future<void> renombrarLista(int id, String nombre);
   Future<void> archivarLista(int id, DateTime archivadaEn);
@@ -73,7 +74,6 @@ abstract interface class RepositorioListas {
   Future<ItemLista?> item(int id);
   Future<int> insertarItem(NuevoItem item);
   Future<void> actualizarItem(int id, CambiosItem cambios);
-  Future<void> cambiarOrdenes(Map<int, int> ordenPorItem);
   Future<void> borrarItem(int id);
 
   // ---- Catálogo ----
@@ -86,6 +86,9 @@ abstract interface class RepositorioListas {
     required Unidad unidadDefecto,
     required DateTime creadoEn,
   });
+
+  /// RN-22 y RN-25: precios vigentes del producto en tiendas activas.
+  Future<List<PrecioCatalogo>> preciosActivosDe(int productoId);
 
   /// RN-22: unidad con la que se agregó el producto la última vez.
   Future<Unidad?> ultimaUnidadUsada(int productoId);

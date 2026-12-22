@@ -1,5 +1,6 @@
 import '../comun/resultado.dart';
 import '../constantes/valores_configurables.dart';
+import '../textos/textos.dart';
 
 /// Moneda de la app: solo el símbolo que escribe el usuario (RN-50).
 ///
@@ -12,9 +13,7 @@ final class Moneda {
   static const defecto = Moneda._(ValoresConfigurables.simboloDefecto);
 
   /// RN-50: mensaje cuando el símbolo escrito no es válido.
-  static const avisoSimbolo =
-      'Escribe un símbolo de 1 a ${ValoresConfigurables.largoMaxSimbolo} '
-      'caracteres, sin espacios ni números';
+  static String get avisoSimbolo => Textos.actual.simboloInvalido;
 
   final String simbolo;
 
@@ -26,7 +25,7 @@ final class Moneda {
     if (largo < 1 ||
         largo > ValoresConfigurables.largoMaxSimbolo ||
         RegExp(r'[\s0-9]').hasMatch(limpio)) {
-      return const Fallo(avisoSimbolo);
+      return Fallo(avisoSimbolo);
     }
     return Exito(Moneda._(limpio));
   }

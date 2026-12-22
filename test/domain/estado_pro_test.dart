@@ -5,9 +5,22 @@ import 'package:listadecompras/domain/reglas/estado_pro.dart';
 
 void main() {
   group('RN-70 · Estado Pro', () {
-    test('gratis permite hasta 3 listas activas', () {
-      expect(EstadoPro.puedeCrearLista(activas: 2, esPro: false), true);
-      expect(EstadoPro.puedeCrearLista(activas: 3, esPro: false), false);
+    test('RN-12 · gratis permite hasta 2 listas activas', () {
+      expect(EstadoPro.puedeCrearLista(activas: 1, esPro: false), true);
+      expect(EstadoPro.puedeCrearLista(activas: 2, esPro: false), false);
+    });
+
+    test('RN-75 · gratis permite hasta 20 productos en el catálogo', () {
+      expect(EstadoPro.puedeCrearProducto(total: 19, esPro: false), true);
+      expect(EstadoPro.puedeCrearProducto(total: 20, esPro: false), false);
+      expect(EstadoPro.puedeCrearProducto(total: 500, esPro: true), true);
+    });
+
+    test('RN-76 y RN-77 · repetir y compartir son de Pro', () {
+      expect(EstadoPro.repetirDisponible(esPro: false), false);
+      expect(EstadoPro.repetirDisponible(esPro: true), true);
+      expect(EstadoPro.compartirDisponible(esPro: false), false);
+      expect(EstadoPro.compartirDisponible(esPro: true), true);
     });
 
     test('Pro elimina el límite de listas', () {

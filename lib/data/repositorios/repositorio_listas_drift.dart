@@ -102,6 +102,15 @@ final class RepositorioListasDrift implements RepositorioListas {
   }
 
   @override
+  Future<int> contarProductos() async {
+    final cuenta = _bd.productos.id.count();
+    final fila = await (_bd.selectOnly(
+      _bd.productos,
+    )..addColumns([cuenta])).getSingle();
+    return fila.read(cuenta) ?? 0;
+  }
+
+  @override
   Future<int> crearLista(String nombre, DateTime creadaEn) => _bd
       .into(_bd.listas)
       .insert(ListasCompanion.insert(nombre: nombre, creadaEn: creadaEn));
@@ -215,15 +224,6 @@ final class RepositorioListasDrift implements RepositorioListas {
       );
 
   @override
-  Future<void> cambiarOrdenes(Map<int, int> ordenPorItem) =>
-      _bd.transaction(() async {
-        for (final MapEntry(key: id, value: orden) in ordenPorItem.entries) {
-          await (_bd.update(_bd.itemsLista)..where((i) => i.id.equals(id)))
-              .write(ItemsListaCompanion(orden: Value(orden)));
-        }
-      });
-
-  @override
   Future<void> borrarItem(int id) =>
       (_bd.delete(_bd.itemsLista)..where((i) => i.id.equals(id))).go();
 
@@ -263,6 +263,10 @@ final class RepositorioListasDrift implements RepositorioListas {
           creadoEn: creadoEn,
         ),
       );
+
+  @override
+  Future<List<PrecioCatalogo>> preciosActivosDe(int productoId) async =>
+      (await _preciosActivos({productoId}))[productoId] ?? const [];
 
   @override
   Future<Unidad?> ultimaUnidadUsada(int productoId) async {
@@ -325,8 +329,8 @@ final class RepositorioListasDrift implements RepositorioListas {
 
   static ItemLista _aItem(
     ItemListaFila f, {
-    required Dinero? costoEstimado,
-    Set<Unidad> unidadesConPrecio = const {},
+    required PrecioCatalogo? precio,
+    Unidad? unidadProducto,
   }) => ItemLista(
     id: f.id,
     listaId: f.listaId,
@@ -338,17 +342,49 @@ final class RepositorioListasDrift implements RepositorioListas {
     orden: f.orden,
     marcado: f.marcado,
     agregadoEn: f.agregadoEn,
-    costoEstimado: costoEstimado,
-    unidadesConPrecio: unidadesConPrecio,
+    costoEstimado: precio == null
+        ? null
+        : CalculoPrecios.costoCatalogo(
+            precio,
+            f.unidad,
+            Cantidad(f.cantidadMilesimas),
+          ),
+    tiendaEstimado: precio?.tiendaNombre,
+    unidadProducto: unidadProducto,
   );
 
   Future<List<ItemLista>> _itemsConCostoEstimado(
     List<ItemListaFila> filas,
   ) async {
-    final productoIds = filas
-        .map((fila) => fila.productoId)
-        .whereType<int>()
-        .toSet();
+    final ids = filas.map((fila) => fila.productoId).whereType<int>().toSet();
+    final precios = await _preciosActivos(ids);
+    // RN-22: la unidad de la presentación de cada producto.
+    final unidades = {
+      for (final p in await (_bd.select(
+        _bd.productos,
+      )..where((p) => p.id.isIn(ids))).get())
+        p.id: p.unidadDefecto,
+    };
+    return [
+      for (final fila in filas)
+        _aItem(
+          fila,
+          unidadProducto: unidades[fila.productoId],
+          precio: fila.productoId == null
+              ? null
+              : CalculoPrecios.masBaratoCompatible(
+                  precios[fila.productoId] ?? const [],
+                  fila.unidad,
+                ),
+        ),
+    ];
+  }
+
+  /// RN-25: precios vigentes de [productoIds] en tiendas activas, con el
+  /// nombre de su tienda.
+  Future<Map<int, List<PrecioCatalogo>>> _preciosActivos(
+    Set<int> productoIds,
+  ) async {
     final precios = <int, List<PrecioCatalogo>>{};
     if (productoIds.isNotEmpty) {
       final resultados =
@@ -364,6 +400,7 @@ final class RepositorioListasDrift implements RepositorioListas {
               .get();
       for (final fila in resultados) {
         final precio = fila.readTable(_bd.precios);
+        final tienda = fila.readTable(_bd.tiendas);
         precios
             .putIfAbsent(precio.productoId, () => [])
             .add(
@@ -372,26 +409,13 @@ final class RepositorioListasDrift implements RepositorioListas {
                 cantidadMilesimas: precio.cantidadMilesimas,
                 unidad: precio.unidad,
                 fecha: precio.fecha,
+                tiendaId: tienda.id,
+                tiendaNombre: tienda.nombre,
               ),
             );
       }
     }
-    return [
-      for (final fila in filas)
-        _aItem(
-          fila,
-          unidadesConPrecio: {
-            for (final p in precios[fila.productoId] ?? const []) p.unidad,
-          },
-          costoEstimado: fila.productoId == null
-              ? null
-              : CalculoPrecios.costoMasBaratoCatalogo(
-                  precios[fila.productoId] ?? const [],
-                  fila.unidad,
-                  Cantidad(fila.cantidadMilesimas),
-                ),
-        ),
-    ];
+    return precios;
   }
 
   static Producto _aProducto(ProductoFila f) => Producto(
@@ -399,5 +423,6 @@ final class RepositorioListasDrift implements RepositorioListas {
     nombre: f.nombre,
     categoria: f.categoria,
     unidadDefecto: f.unidadDefecto,
+    presentacionMilesimas: f.presentacionMilesimas,
   );
 }

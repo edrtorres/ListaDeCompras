@@ -4,58 +4,49 @@ import '../valores/categoria.dart';
 
 /// Productos de una categoría, como se muestran en la lista (RN-28).
 final class GrupoCategoria {
-  const GrupoCategoria(this.categoria, this.pendientes, this.marcados);
+  const GrupoCategoria(this.categoria, this.items);
 
   final Categoria categoria;
-  final List<ItemLista> pendientes;
-  final List<ItemLista> marcados;
+
+  /// Pendientes y marcados juntos, por `orden` (RN-26).
+  final List<ItemLista> items;
 }
 
 abstract final class OrdenLista {
-  /// RN-28 y RN-26: agrupa por categoría en el orden fijo de
-  /// `CATEGORIAS_VALIDAS`; dentro de cada una, primero los pendientes y
-  /// después los marcados, y cada grupo por su campo `orden`.
-  /// Solo devuelve las categorías que tienen productos.
-  static List<GrupoCategoria> agrupar(List<ItemLista> items) {
-    int porOrden(ItemLista a, ItemLista b) {
-      final c = a.orden.compareTo(b.orden);
-      return c != 0 ? c : a.id.compareTo(b.id);
-    }
+  static int _porOrden(ItemLista a, ItemLista b) {
+    final c = a.orden.compareTo(b.orden);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  }
 
+  /// RN-28: agrupa los productos por categoría en el orden fijo de
+  /// `CATEGORIAS_VALIDAS`, cada grupo por su campo `orden`. Los marcados se
+  /// quedan en su lugar (RN-26). Solo devuelve las categorías con productos.
+  static List<GrupoCategoria> agrupar(List<ItemLista> items) {
     final grupos = <GrupoCategoria>[];
     for (final categoria in Categoria.values) {
-      final deCategoria = items.where((i) => i.categoria == categoria);
-      if (deCategoria.isEmpty) continue;
-      grupos.add(
-        GrupoCategoria(
-          categoria,
-          deCategoria.where((i) => !i.marcado).toList()..sort(porOrden),
-          deCategoria.where((i) => i.marcado).toList()..sort(porOrden),
-        ),
-      );
+      final deCategoria = items.where((i) => i.categoria == categoria).toList()
+        ..sort(_porOrden);
+      if (deCategoria.isNotEmpty) {
+        grupos.add(GrupoCategoria(categoria, deCategoria));
+      }
     }
     return grupos;
   }
 
+  /// RN-16: todos los productos de una compra terminada, por categoría y
+  /// luego por `orden`, para repetirla.
+  static List<ItemLista> paraRepetir(List<ItemLista> items) =>
+      _porCategoria(items);
+
+  static List<ItemLista> _porCategoria(Iterable<ItemLista> items) =>
+      items.toList()..sort((a, b) {
+        final c = a.categoria.index.compareTo(b.categoria.index);
+        return c != 0 ? c : _porOrden(a, b);
+      });
+
   /// RN-28: orden para un producto nuevo, el último + 1.
   static int siguiente(List<ItemLista> items) =>
       items.fold(0, (max, i) => i.orden > max ? i.orden : max) + 1;
-
-  /// RN-28: el usuario arrastró un producto de [desde] a [hasta] dentro de
-  /// [grupo] (ya ordenado). Reparte entre esos productos los mismos valores
-  /// de `orden` que tenían, así no cambia el lugar de ningún otro producto.
-  /// Devuelve id → orden nuevo, solo de los que cambian.
-  static Map<int, int> reordenar(List<ItemLista> grupo, int desde, int hasta) {
-    if (desde == hasta) return const {};
-    final valores = grupo.map((i) => i.orden).toList()..sort();
-    final movidos = [...grupo];
-    movidos.insert(hasta, movidos.removeAt(desde));
-    final cambios = <int, int>{};
-    for (var i = 0; i < movidos.length; i++) {
-      if (movidos[i].orden != valores[i]) cambios[movidos[i].id] = valores[i];
-    }
-    return cambios;
-  }
 
   /// Listas activas (la más antigua primero) y archivadas (la terminada más
   /// recientemente primero), para "Mis listas".

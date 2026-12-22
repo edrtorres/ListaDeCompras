@@ -8,6 +8,8 @@ import '../valores/categoria.dart';
 import '../valores/dinero.dart';
 import '../valores/nombre.dart';
 import '../valores/unidad.dart';
+import '../reglas/calculo_precios.dart';
+import '../textos/textos.dart';
 import '../reglas/estado_pro.dart';
 
 /// Casos de uso del catálogo, tiendas y precios (RN-30 a RN-37).
@@ -18,10 +20,26 @@ final class CasosCatalogo {
   final RepositorioCatalogo _repo;
   final DateTime Function() _ahora;
 
-  static const avisoLimiteTiendas =
-      'La versión gratis compara hasta '
-      '${ValoresConfigurables.maxTiendasGratis} tiendas. '
-      'Pásate a Pro para agregar más';
+  static String get avisoLimiteTiendas => Textos.actual.limiteTiendas;
+
+  /// RN-75.
+  static String get avisoLimiteProductos => Textos.actual.limiteProductos;
+
+  /// RN-71: ¿se puede tener una tienda activa más?
+  Future<bool> puedeCrearTienda({required bool esPro}) async =>
+      esPro ||
+      EstadoPro.puedeCrearTienda(
+        activas: await _repo.contarTiendasActivas(),
+        esPro: esPro,
+      );
+
+  /// RN-75: ¿se puede crear un producto más en el catálogo?
+  Future<bool> puedeCrearProducto({required bool esPro}) async =>
+      esPro ||
+      EstadoPro.puedeCrearProducto(
+        total: await _repo.contarProductos(),
+        esPro: esPro,
+      );
 
   Stream<List<Producto>> observarProductos() => _repo.observarProductos();
   Stream<List<Tienda>> observarTiendas() => _repo.observarTiendas();
@@ -31,59 +49,87 @@ final class CasosCatalogo {
     required String nombre,
     required Categoria categoria,
     required Unidad unidad,
+    required bool esPro,
+    String presentacion = '1',
   }) async {
+    final cantidad = Cantidad.desdeTexto(presentacion, unidad);
+    if (cantidad is Fallo<Cantidad>) return Fallo(cantidad.mensaje);
     final valido = Nombre.validarProducto(nombre);
     if (valido is Fallo<String>) return Fallo(valido.mensaje);
     final limpio = (valido as Exito<String>).valor;
     final normalizado = Nombre.normalizar(limpio);
     final existente = await _repo.productoPorNombreNormalizado(normalizado);
     if (existente != null) {
-      return Fallo('Ya existe el producto ${existente.nombre}');
+      return Fallo(Textos.actual.productoYaExiste(existente.nombre));
+    }
+    if (!await puedeCrearProducto(esPro: esPro)) {
+      return Fallo(avisoLimiteProductos);
     }
     final id = await _repo.crearProducto(
       nombre: limpio,
       nombreNormalizado: normalizado,
       categoria: categoria,
       unidadDefecto: unidad,
+      presentacionMilesimas: (cantidad as Exito<Cantidad>).valor.milesimas,
       creadoEn: _ahora(),
     );
     return Exito(id);
   }
 
-  /// RN-38: edita nombre (RN-20), categoría (RN-23) y unidad por defecto
-  /// (RN-22). El nombre y la categoría cambian también en las listas activas.
+  /// RN-38: cuántos precios vigentes de [productoId] se perderían (pasan al
+  /// historial) si su presentación cambia a [unidad]: los de otra
+  /// dimensión, que no se pueden convertir (RN-35).
+  Future<int> preciosQueSePierden(int productoId, Unidad unidad) async =>
+      (await _repo.preciosVigentesTodos(productoId))
+          .where((p) => p.unidad.dimension != unidad.dimension)
+          .length;
+
+  /// RN-38: edita nombre (RN-20), categoría (RN-23) y presentación (RN-34).
+  /// El nombre y la categoría cambian también en las listas activas. Si
+  /// cambia la presentación, los precios de la misma dimensión se
+  /// recalculan y los de otra pasan al historial ([preciosQueSePierden]).
   Future<Resultado<void>> editarProducto({
     required int id,
     required String nombre,
     required Categoria categoria,
     required Unidad unidad,
+    String presentacion = '1',
   }) async {
+    final cantidadLeida = Cantidad.desdeTexto(presentacion, unidad);
+    if (cantidadLeida is Fallo<Cantidad>) return Fallo(cantidadLeida.mensaje);
+    final cantidad = (cantidadLeida as Exito<Cantidad>).valor;
     final valido = Nombre.validarProducto(nombre);
     if (valido is Fallo<String>) return Fallo(valido.mensaje);
     final limpio = (valido as Exito<String>).valor;
     final normalizado = Nombre.normalizar(limpio);
     final existente = await _repo.productoPorNombreNormalizado(normalizado);
     if (existente != null && existente.id != id) {
-      return Fallo('Ya existe el producto ${existente.nombre}');
+      return Fallo(Textos.actual.productoYaExiste(existente.nombre));
     }
-    if (await _repo.producto(id) == null) {
-      return const Fallo('Este producto ya no está en el catálogo');
+    final actual = await _repo.producto(id);
+    if (actual == null) {
+      return Fallo(Textos.actual.productoYaNoEsta);
     }
-    await _repo.actualizarProducto(
-      id: id,
-      nombre: limpio,
-      nombreNormalizado: normalizado,
-      categoria: categoria,
-      unidadDefecto: unidad,
-    );
-    return const Exito(null);
-  }
-
-  Future<Resultado<void>> cambiarUnidadDefecto(
-    int productoId,
-    Unidad unidad,
-  ) async {
-    await _repo.actualizarUnidadProducto(productoId, unidad);
+    final cambia =
+        actual.unidadDefecto != unidad ||
+        actual.presentacionMilesimas != cantidad.milesimas;
+    await _repo.transaccion(() async {
+      await _repo.actualizarProducto(
+        id: id,
+        nombre: limpio,
+        nombreNormalizado: normalizado,
+        categoria: categoria,
+        unidadDefecto: unidad,
+        presentacionMilesimas: cantidad.milesimas,
+        preciosConvertidos: cambia
+            ? CalculoPrecios.convertirAPresentacion(
+                await _repo.preciosVigentesTodos(id),
+                unidad,
+                cantidad,
+              )
+            : null,
+      );
+    });
     return const Exito(null);
   }
 
@@ -98,12 +144,12 @@ final class CasosCatalogo {
     final normalizado = Nombre.normalizar(limpio);
     final existente = await _repo.tiendaPorNombreNormalizado(normalizado);
     if (existente != null) {
-      return Fallo('Ya existe una tienda con ese nombre');
+      return Fallo(Textos.actual.tiendaYaExiste);
     }
     if (!esPro) {
       final activas = await _repo.contarTiendasActivas();
       if (!EstadoPro.puedeCrearTienda(activas: activas, esPro: esPro)) {
-        return const Fallo(avisoLimiteTiendas);
+        return Fallo(avisoLimiteTiendas);
       }
     }
     final id = await _repo.crearTienda(limpio, normalizado, _ahora());
@@ -119,7 +165,7 @@ final class CasosCatalogo {
     final normalizado = Nombre.normalizar(limpio);
     final existente = await _repo.tiendaPorNombreNormalizado(normalizado);
     if (existente != null && existente.id != id) {
-      return const Fallo('Ya existe una tienda con ese nombre');
+      return Fallo(Textos.actual.tiendaYaExiste);
     }
     await _repo.renombrarTienda(id, limpio, normalizado);
     return const Exito(null);
@@ -128,26 +174,25 @@ final class CasosCatalogo {
   /// RN-30: borrar una tienda elimina sus precios vigentes e historial.
   Future<void> borrarTienda(int id) => _repo.borrarTienda(id);
 
-  /// RN-32 y RN-34: valida presentación y monto antes de reemplazar el precio.
+  /// RN-32 y RN-34: el precio es solo el monto; vale por la presentación
+  /// del producto, que se guarda con él.
   Future<Resultado<void>> guardarPrecio({
     required int productoId,
     required int tiendaId,
     required String monto,
-    required String cantidad,
-    required Unidad unidad,
   }) async {
     final montoLeido = Dinero.desdeTexto(monto);
     if (montoLeido is Fallo<Dinero>) return Fallo(montoLeido.mensaje);
-    final cantidadLeida = Cantidad.desdeTexto(cantidad, unidad);
-    if (cantidadLeida is Fallo<Cantidad>) {
-      return Fallo(cantidadLeida.mensaje);
+    final producto = await _repo.producto(productoId);
+    if (producto == null) {
+      return Fallo(Textos.actual.productoYaNoEsta);
     }
     await _repo.guardarPrecio(
       productoId: productoId,
       tiendaId: tiendaId,
       montoCentavos: (montoLeido as Exito<Dinero>).valor.centavos,
-      cantidadMilesimas: (cantidadLeida as Exito<Cantidad>).valor.milesimas,
-      unidad: unidad,
+      cantidadMilesimas: producto.presentacionMilesimas,
+      unidad: producto.unidadDefecto,
       fecha: _ahora(),
     );
     return const Exito(null);
@@ -162,8 +207,7 @@ final class CasosCatalogo {
 
   /// RN-37: mensaje cuando el producto está en listas activas.
   static String avisoProductoEnListas(List<String> listas) =>
-      'No se puede borrar: está en ${listas.length == 1 ? 'la lista' : 'las listas'} '
-      '${listas.join(', ')}';
+      Textos.actual.productoEnListas(listas);
 
   /// RN-37: no permite borrar un producto usado en listas activas.
   Future<Resultado<void>> borrarProducto(int productoId) async {
@@ -210,14 +254,12 @@ final class CasosCatalogo {
     if (activa && !esPro) {
       final activas = await _repo.contarTiendasActivas();
       if (!EstadoPro.puedeCrearTienda(activas: activas, esPro: esPro)) {
-        return const Fallo(avisoElegirTiendas);
+        return Fallo(avisoElegirTiendas);
       }
     }
     await _repo.ponerTiendaActiva(tiendaId, activa);
     return const Exito(null);
   }
 
-  static const avisoElegirTiendas =
-      'La versión gratis compara hasta ${ValoresConfigurables.maxTiendasGratis} '
-      'tiendas. Desactiva otra primero';
+  static String get avisoElegirTiendas => Textos.actual.elegirTiendas;
 }

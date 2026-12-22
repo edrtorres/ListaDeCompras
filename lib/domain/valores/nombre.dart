@@ -1,5 +1,6 @@
 import '../comun/resultado.dart';
 import '../constantes/valores_configurables.dart';
+import '../textos/textos.dart';
 
 /// Nombres de listas y productos (RN-10, RN-20).
 abstract final class Nombre {
@@ -23,31 +24,30 @@ abstract final class Nombre {
   static Resultado<String> validarLista(String texto) => _validar(
     texto,
     maximo: ValoresConfigurables.largoNombreLista,
-    vacio: 'Escribe un nombre para la lista',
-    largo:
-        'El nombre puede tener hasta '
-        '${ValoresConfigurables.largoNombreLista} caracteres',
+    vacio: Textos.actual.nombreListaVacio,
+    largo: Textos.actual.nombreLargo(ValoresConfigurables.largoNombreLista),
   );
+
+  /// RN-10: nombre de una lista nueva, "Compra del 20 dic" ("Shopping Dec
+  /// 20" en inglés, RN-56), con el día y el mes abreviado de [fecha].
+  static String porDefectoLista(DateTime fecha) =>
+      Textos.actual.nombreListaPorDefecto(fecha);
 
   /// RN-20: nombre de producto entre `LARGO_MIN_NOMBRE` y
   /// `LARGO_NOMBRE_PRODUCTO` caracteres.
   static Resultado<String> validarProducto(String texto) => _validar(
     texto,
     maximo: ValoresConfigurables.largoNombreProducto,
-    vacio: 'Escribe el nombre del producto',
-    largo:
-        'El nombre puede tener hasta '
-        '${ValoresConfigurables.largoNombreProducto} caracteres',
+    vacio: Textos.actual.nombreProductoVacio,
+    largo: Textos.actual.nombreLargo(ValoresConfigurables.largoNombreProducto),
   );
 
   /// RN-30: nombre de tienda entre [largoMinNombre] y [largoNombreTienda].
   static Resultado<String> validarTienda(String texto) => _validar(
     texto,
     maximo: ValoresConfigurables.largoNombreTienda,
-    vacio: 'Escribe el nombre de la tienda',
-    largo:
-        'El nombre puede tener hasta '
-        '${ValoresConfigurables.largoNombreTienda} caracteres',
+    vacio: Textos.actual.nombreTiendaVacio,
+    largo: Textos.actual.nombreLargo(ValoresConfigurables.largoNombreTienda),
   );
 
   static Resultado<String> _validar(

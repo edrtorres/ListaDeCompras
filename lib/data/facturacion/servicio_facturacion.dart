@@ -5,13 +5,16 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import '../../domain/repositorios/repositorio_ajustes.dart';
+import '../../domain/repositorios/servicio_compra_pro.dart';
+import '../../domain/textos/textos.dart';
 
 /// Google Play Billing para la compra permanente «Pro» (RN-74).
 ///
 /// El estado Pro se guarda en el teléfono. Al abrir la app se verifica con
 /// Google Play; si no hay conexión o Play no responde, se respeta el último
 /// estado guardado. Ninguna función espera a esta verificación.
-final class ServicioFacturacion extends ChangeNotifier {
+final class ServicioFacturacion extends ChangeNotifier
+    implements ServicioCompraPro {
   ServicioFacturacion(this._ajustes);
 
   static const idProductoPro = 'pro';
@@ -20,12 +23,31 @@ final class ServicioFacturacion extends ChangeNotifier {
   StreamSubscription<List<PurchaseDetails>>? _suscripcion;
   ProductDetails? producto;
   bool disponible = false;
+  @override
   bool cargando = false;
-  String? error;
+  final _cambios = StreamController<void>.broadcast();
+
+  @override
+  String? get precio => producto?.price;
+
+  @override
+  Stream<void> get cambios => _cambios.stream;
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    if (!_cambios.isClosed) _cambios.add(null);
+  }
+
+  /// RN-56: el mensaje se arma al leerlo, en el idioma de ese momento.
+  String Function()? _error;
+  @override
+  String? get error => _error?.call();
   bool _iniciado = false;
 
   /// Consulta el producto Pro y verifica las compras. Se llama una vez al
   /// abrir la app; las siguientes llamadas no hacen nada.
+  @override
   Future<void> iniciar() async {
     if (_iniciado) return;
     _iniciado = true;
@@ -38,18 +60,19 @@ final class ServicioFacturacion extends ChangeNotifier {
     try {
       disponible = await InAppPurchase.instance.isAvailable();
       if (!disponible) {
-        error = 'Google Play no está disponible. Puedes seguir usando la app.';
+        _error = () => Textos.actual.playNoDisponible;
         return;
       }
       final respuesta = await InAppPurchase.instance.queryProductDetails({
         idProductoPro,
       });
       if (respuesta.error != null) {
-        error = respuesta.error!.message;
+        final mensaje = respuesta.error!.message;
+        _error = () => mensaje;
       } else if (respuesta.productDetails.isNotEmpty) {
         producto = respuesta.productDetails.first;
       } else {
-        error = 'El producto Pro aún no está disponible en Google Play.';
+        _error = () => Textos.actual.proNoDisponible;
       }
       await verificar();
     } catch (_) {
@@ -85,10 +108,11 @@ final class ServicioFacturacion extends ChangeNotifier {
     }
   }
 
+  @override
   Future<void> comprar() async {
     final detalle = producto;
     if (detalle == null) return;
-    error = null;
+    _error = null;
     cargando = true;
     notifyListeners();
     try {
@@ -96,20 +120,21 @@ final class ServicioFacturacion extends ChangeNotifier {
         purchaseParam: PurchaseParam(productDetails: detalle),
       );
     } catch (_) {
-      error = 'No se pudo iniciar la compra.';
+      _error = () => Textos.actual.noSeInicioCompra;
       cargando = false;
       notifyListeners();
     }
   }
 
+  @override
   Future<void> restaurar() async {
-    error = null;
+    _error = null;
     notifyListeners();
     try {
       await InAppPurchase.instance.restorePurchases();
       await verificar();
     } catch (_) {
-      error = 'No se pudo consultar Google Play. Intenta más tarde.';
+      _error = () => Textos.actual.noSeConsultoPlay;
       notifyListeners();
     }
   }
@@ -123,7 +148,8 @@ final class ServicioFacturacion extends ChangeNotifier {
           await _ajustes.guardarEsPro(true);
           cargando = false;
         case PurchaseStatus.error:
-          error = compra.error?.message ?? 'No se pudo completar la compra.';
+          final mensaje = compra.error?.message;
+          _error = () => mensaje ?? Textos.actual.noSeCompletoCompra;
           cargando = false;
         case PurchaseStatus.pending:
           cargando = true;
@@ -140,6 +166,7 @@ final class ServicioFacturacion extends ChangeNotifier {
   @override
   void dispose() {
     _suscripcion?.cancel();
+    _cambios.close();
     super.dispose();
   }
 }

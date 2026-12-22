@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listadecompras/domain/reglas/guia.dart';
 import 'package:listadecompras/presentation/inicio/pantalla_inicio.dart';
 import 'package:listadecompras/presentation/splash/pantalla_splash.dart';
 
@@ -17,7 +18,19 @@ void main() {
 
     expect(find.byType(PantallaInicio), findsOneWidget);
     expect(find.text('Mis listas'), findsOneWidget);
-    expect(find.text('Todavía no tienes listas'), findsOneWidget);
+    // RN-17: sin datos, la guía guiada arranca sola (espera a que lleguen
+    // tiendas, precios y listas).
+    for (var i = 0; i < 4; i++) {
+      // La base de datos necesita tiempo real para responder.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(
+      find.text(Guia.pasos(RecorridoGuia.completo).first.texto),
+      findsOneWidget,
+    );
     await cerrar(tester, bd);
   });
 

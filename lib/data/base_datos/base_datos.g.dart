@@ -635,6 +635,17 @@ class $ProductosTable extends Productos
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<Unidad>($ProductosTable.$converterunidadDefecto);
+  static const VerificationMeta _presentacionMilesimasMeta =
+      const VerificationMeta('presentacionMilesimas');
+  @override
+  late final GeneratedColumn<int> presentacionMilesimas = GeneratedColumn<int>(
+    'presentacion_milesimas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1000),
+  );
   static const VerificationMeta _creadoEnMeta = const VerificationMeta(
     'creadoEn',
   );
@@ -653,6 +664,7 @@ class $ProductosTable extends Productos
     nombreNormalizado,
     categoria,
     unidadDefecto,
+    presentacionMilesimas,
     creadoEn,
   ];
   @override
@@ -688,6 +700,15 @@ class $ProductosTable extends Productos
       );
     } else if (isInserting) {
       context.missing(_nombreNormalizadoMeta);
+    }
+    if (data.containsKey('presentacion_milesimas')) {
+      context.handle(
+        _presentacionMilesimasMeta,
+        presentacionMilesimas.isAcceptableOrUnknown(
+          data['presentacion_milesimas']!,
+          _presentacionMilesimasMeta,
+        ),
+      );
     }
     if (data.containsKey('creado_en')) {
       context.handle(
@@ -730,6 +751,10 @@ class $ProductosTable extends Productos
           data['${effectivePrefix}unidad_defecto'],
         )!,
       ),
+      presentacionMilesimas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}presentacion_milesimas'],
+      )!,
       creadoEn: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}creado_en'],
@@ -753,7 +778,12 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
   final String nombre;
   final String nombreNormalizado;
   final Categoria categoria;
+
+  /// RN-34: unidad de la presentación; todos los precios son por ella.
   final Unidad unidadDefecto;
+
+  /// RN-34: cantidad de la presentación en milésimas (1 = 1000).
+  final int presentacionMilesimas;
   final DateTime creadoEn;
   const ProductoFila({
     required this.id,
@@ -761,6 +791,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
     required this.nombreNormalizado,
     required this.categoria,
     required this.unidadDefecto,
+    required this.presentacionMilesimas,
     required this.creadoEn,
   });
   @override
@@ -779,6 +810,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
         $ProductosTable.$converterunidadDefecto.toSql(unidadDefecto),
       );
     }
+    map['presentacion_milesimas'] = Variable<int>(presentacionMilesimas);
     map['creado_en'] = Variable<DateTime>(creadoEn);
     return map;
   }
@@ -790,6 +822,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
       nombreNormalizado: Value(nombreNormalizado),
       categoria: Value(categoria),
       unidadDefecto: Value(unidadDefecto),
+      presentacionMilesimas: Value(presentacionMilesimas),
       creadoEn: Value(creadoEn),
     );
   }
@@ -809,6 +842,9 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
       unidadDefecto: $ProductosTable.$converterunidadDefecto.fromJson(
         serializer.fromJson<String>(json['unidadDefecto']),
       ),
+      presentacionMilesimas: serializer.fromJson<int>(
+        json['presentacionMilesimas'],
+      ),
       creadoEn: serializer.fromJson<DateTime>(json['creadoEn']),
     );
   }
@@ -825,6 +861,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
       'unidadDefecto': serializer.toJson<String>(
         $ProductosTable.$converterunidadDefecto.toJson(unidadDefecto),
       ),
+      'presentacionMilesimas': serializer.toJson<int>(presentacionMilesimas),
       'creadoEn': serializer.toJson<DateTime>(creadoEn),
     };
   }
@@ -835,6 +872,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
     String? nombreNormalizado,
     Categoria? categoria,
     Unidad? unidadDefecto,
+    int? presentacionMilesimas,
     DateTime? creadoEn,
   }) => ProductoFila(
     id: id ?? this.id,
@@ -842,6 +880,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
     nombreNormalizado: nombreNormalizado ?? this.nombreNormalizado,
     categoria: categoria ?? this.categoria,
     unidadDefecto: unidadDefecto ?? this.unidadDefecto,
+    presentacionMilesimas: presentacionMilesimas ?? this.presentacionMilesimas,
     creadoEn: creadoEn ?? this.creadoEn,
   );
   ProductoFila copyWithCompanion(ProductosCompanion data) {
@@ -855,6 +894,9 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
       unidadDefecto: data.unidadDefecto.present
           ? data.unidadDefecto.value
           : this.unidadDefecto,
+      presentacionMilesimas: data.presentacionMilesimas.present
+          ? data.presentacionMilesimas.value
+          : this.presentacionMilesimas,
       creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
     );
   }
@@ -867,6 +909,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
           ..write('nombreNormalizado: $nombreNormalizado, ')
           ..write('categoria: $categoria, ')
           ..write('unidadDefecto: $unidadDefecto, ')
+          ..write('presentacionMilesimas: $presentacionMilesimas, ')
           ..write('creadoEn: $creadoEn')
           ..write(')'))
         .toString();
@@ -879,6 +922,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
     nombreNormalizado,
     categoria,
     unidadDefecto,
+    presentacionMilesimas,
     creadoEn,
   );
   @override
@@ -890,6 +934,7 @@ class ProductoFila extends DataClass implements Insertable<ProductoFila> {
           other.nombreNormalizado == this.nombreNormalizado &&
           other.categoria == this.categoria &&
           other.unidadDefecto == this.unidadDefecto &&
+          other.presentacionMilesimas == this.presentacionMilesimas &&
           other.creadoEn == this.creadoEn);
 }
 
@@ -899,6 +944,7 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
   final Value<String> nombreNormalizado;
   final Value<Categoria> categoria;
   final Value<Unidad> unidadDefecto;
+  final Value<int> presentacionMilesimas;
   final Value<DateTime> creadoEn;
   const ProductosCompanion({
     this.id = const Value.absent(),
@@ -906,6 +952,7 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
     this.nombreNormalizado = const Value.absent(),
     this.categoria = const Value.absent(),
     this.unidadDefecto = const Value.absent(),
+    this.presentacionMilesimas = const Value.absent(),
     this.creadoEn = const Value.absent(),
   });
   ProductosCompanion.insert({
@@ -914,6 +961,7 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
     required String nombreNormalizado,
     required Categoria categoria,
     required Unidad unidadDefecto,
+    this.presentacionMilesimas = const Value.absent(),
     required DateTime creadoEn,
   }) : nombre = Value(nombre),
        nombreNormalizado = Value(nombreNormalizado),
@@ -926,6 +974,7 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
     Expression<String>? nombreNormalizado,
     Expression<String>? categoria,
     Expression<String>? unidadDefecto,
+    Expression<int>? presentacionMilesimas,
     Expression<DateTime>? creadoEn,
   }) {
     return RawValuesInsertable({
@@ -934,6 +983,8 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
       if (nombreNormalizado != null) 'nombre_normalizado': nombreNormalizado,
       if (categoria != null) 'categoria': categoria,
       if (unidadDefecto != null) 'unidad_defecto': unidadDefecto,
+      if (presentacionMilesimas != null)
+        'presentacion_milesimas': presentacionMilesimas,
       if (creadoEn != null) 'creado_en': creadoEn,
     });
   }
@@ -944,6 +995,7 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
     Value<String>? nombreNormalizado,
     Value<Categoria>? categoria,
     Value<Unidad>? unidadDefecto,
+    Value<int>? presentacionMilesimas,
     Value<DateTime>? creadoEn,
   }) {
     return ProductosCompanion(
@@ -952,6 +1004,8 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
       nombreNormalizado: nombreNormalizado ?? this.nombreNormalizado,
       categoria: categoria ?? this.categoria,
       unidadDefecto: unidadDefecto ?? this.unidadDefecto,
+      presentacionMilesimas:
+          presentacionMilesimas ?? this.presentacionMilesimas,
       creadoEn: creadoEn ?? this.creadoEn,
     );
   }
@@ -978,6 +1032,11 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
         $ProductosTable.$converterunidadDefecto.toSql(unidadDefecto.value),
       );
     }
+    if (presentacionMilesimas.present) {
+      map['presentacion_milesimas'] = Variable<int>(
+        presentacionMilesimas.value,
+      );
+    }
     if (creadoEn.present) {
       map['creado_en'] = Variable<DateTime>(creadoEn.value);
     }
@@ -992,6 +1051,7 @@ class ProductosCompanion extends UpdateCompanion<ProductoFila> {
           ..write('nombreNormalizado: $nombreNormalizado, ')
           ..write('categoria: $categoria, ')
           ..write('unidadDefecto: $unidadDefecto, ')
+          ..write('presentacionMilesimas: $presentacionMilesimas, ')
           ..write('creadoEn: $creadoEn')
           ..write(')'))
         .toString();
@@ -3995,6 +4055,7 @@ typedef $$ProductosTableCreateCompanionBuilder = ProductosCompanion Function({
   required String nombreNormalizado,
   required Categoria categoria,
   required Unidad unidadDefecto,
+  Value<int> presentacionMilesimas,
   required DateTime creadoEn,
 });
 typedef $$ProductosTableUpdateCompanionBuilder = ProductosCompanion Function({
@@ -4003,6 +4064,7 @@ typedef $$ProductosTableUpdateCompanionBuilder = ProductosCompanion Function({
   Value<String> nombreNormalizado,
   Value<Categoria> categoria,
   Value<Unidad> unidadDefecto,
+  Value<int> presentacionMilesimas,
   Value<DateTime> creadoEn,
 });
 
@@ -4103,6 +4165,11 @@ class $$ProductosTableFilterComposer
         column: $table.unidadDefecto,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<int> get presentacionMilesimas => $composableBuilder(
+    column: $table.presentacionMilesimas,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<DateTime> get creadoEn => $composableBuilder(
     column: $table.creadoEn,
@@ -4219,6 +4286,11 @@ class $$ProductosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get presentacionMilesimas => $composableBuilder(
+    column: $table.presentacionMilesimas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get creadoEn => $composableBuilder(
     column: $table.creadoEn,
     builder: (column) => ColumnOrderings(column),
@@ -4253,6 +4325,11 @@ class $$ProductosTableAnnotationComposer
         column: $table.unidadDefecto,
         builder: (column) => column,
       );
+
+  GeneratedColumn<int> get presentacionMilesimas => $composableBuilder(
+    column: $table.presentacionMilesimas,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get creadoEn =>
       $composableBuilder(column: $table.creadoEn, builder: (column) => column);
@@ -4370,6 +4447,7 @@ class $$ProductosTableTableManager
                 Value<String> nombreNormalizado = const Value.absent(),
                 Value<Categoria> categoria = const Value.absent(),
                 Value<Unidad> unidadDefecto = const Value.absent(),
+                Value<int> presentacionMilesimas = const Value.absent(),
                 Value<DateTime> creadoEn = const Value.absent(),
               }) => ProductosCompanion(
                 id: id,
@@ -4377,6 +4455,7 @@ class $$ProductosTableTableManager
                 nombreNormalizado: nombreNormalizado,
                 categoria: categoria,
                 unidadDefecto: unidadDefecto,
+                presentacionMilesimas: presentacionMilesimas,
                 creadoEn: creadoEn,
               ),
           createCompanionCallback:
@@ -4386,6 +4465,7 @@ class $$ProductosTableTableManager
                 required String nombreNormalizado,
                 required Categoria categoria,
                 required Unidad unidadDefecto,
+                Value<int> presentacionMilesimas = const Value.absent(),
                 required DateTime creadoEn,
               }) => ProductosCompanion.insert(
                 id: id,
@@ -4393,6 +4473,7 @@ class $$ProductosTableTableManager
                 nombreNormalizado: nombreNormalizado,
                 categoria: categoria,
                 unidadDefecto: unidadDefecto,
+                presentacionMilesimas: presentacionMilesimas,
                 creadoEn: creadoEn,
               ),
           withReferenceMapper: (p0) => p0

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../comun/espacio_final.dart';
+import '../tema/tema_app.dart';
 import '../../app/dependencias.dart';
 import '../../domain/entidades/comparacion.dart';
 import '../../domain/entidades/item_lista.dart';
@@ -11,8 +13,9 @@ import '../../domain/valores/dinero.dart';
 import '../../domain/valores/moneda.dart';
 import '../comun/fondo_app.dart';
 import '../catalogo/pantalla_producto_catalogo.dart';
-import '../listas/pantalla_producto.dart';
+import '../comun/pro.dart';
 import '../comun/tarjeta.dart';
+import '../textos/textos_app.dart';
 
 /// RN-40 a RN-47: comparación en un solo lugar o repartida.
 class PantallaComparar extends ConsumerStatefulWidget {
@@ -77,14 +80,19 @@ class _PantallaCompararState extends ConsumerState<PantallaComparar> {
     return FondoApp(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Dónde sale más barato')),
+        appBar: AppBar(title: Text(context.t.dondeSaleMasBarato)),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            espacioFinal(context, extra: 28),
+          ),
           children: [
             Text(
               _lista.lista.nombre,
               style: tema.textTheme.bodyMedium?.copyWith(
-                color: tema.colorScheme.onSurfaceVariant,
+                color: context.coloresApp.textoSuaveSobreFondo,
               ),
             ),
             const SizedBox(height: 12),
@@ -93,12 +101,12 @@ class _PantallaCompararState extends ConsumerState<PantallaComparar> {
                 spacing: 8,
                 children: [
                   ChoiceChip(
-                    label: const Text('Todos'),
+                    label: Text(context.t.todos),
                     selected: !_soloPendientes,
                     onSelected: (_) => _seleccionar(false),
                   ),
                   ChoiceChip(
-                    label: const Text('Solo pendientes'),
+                    label: Text(context.t.soloPendientes),
                     selected: _soloPendientes,
                     onSelected: (_) => _seleccionar(true),
                   ),
@@ -106,10 +114,33 @@ class _PantallaCompararState extends ConsumerState<PantallaComparar> {
               ),
               const SizedBox(height: 12),
             ],
+            // Elegido en lima.
             SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('En un solo lugar')),
-                ButtonSegment(value: true, label: Text('Repartido')),
+              style: SegmentedButton.styleFrom(
+                backgroundColor: context.coloresApp.textoSuaveSobreFondo
+                    .withValues(alpha: .10),
+                foregroundColor: context.coloresApp.textoSobreFondo,
+                selectedBackgroundColor: tema.colorScheme.secondary,
+                selectedForegroundColor: tema.colorScheme.onSecondary,
+                side: BorderSide(
+                  color: context.coloresApp.textoSuaveSobreFondo.withValues(
+                    alpha: .4,
+                  ),
+                ),
+              ),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(context.t.enUnSoloLugar),
+                ),
+                ButtonSegment(
+                  value: true,
+                  // RN-73: en gratis se ve con "PRO".
+                  label: TextoConPro(
+                    context.t.repartido,
+                    mostrarPro: !EstadoPro.repartoDisponible(esPro: esPro),
+                  ),
+                ),
               ],
               selected: {_repartido},
               onSelectionChanged: (seleccion) =>
@@ -128,7 +159,7 @@ class _PantallaCompararState extends ConsumerState<PantallaComparar> {
                   );
                 }
                 if (snapshot.hasError) {
-                  return Text('No se pudo comparar: ${snapshot.error}');
+                  return Text(context.t.noSePudoComparar(snapshot.error!));
                 }
                 final comparacion = snapshot.data!;
                 if (!_repartido) {
@@ -171,9 +202,7 @@ class _UnoSolo extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     if (comparacion.tiendas.isEmpty) {
-      return const Tarjeta(
-        child: Text('Agrega tiendas y precios en el Catálogo para comparar.'),
-      );
+      return Tarjeta(child: Text(context.t.agregaTiendasYPrecios));
     }
     // RN-42: si ningún producto tiene precio compatible, no se muestran
     // tiendas en L 0.00: solo qué falta y cómo resolverlo.
@@ -181,12 +210,7 @@ class _UnoSolo extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Tarjeta(
-            child: Text(
-              'Ningún producto de esta lista tiene un precio que se pueda '
-              'comparar. Revisa las unidades o agrega precios en el Catálogo.',
-            ),
-          ),
+          Tarjeta(child: Text(context.t.ningunProductoConPrecio)),
           const SizedBox(height: 10),
           _SinPrecio(comparacion: comparacion, listaId: listaId, abrir: abrir),
         ],
@@ -212,7 +236,7 @@ class _UnoSolo extends StatelessWidget {
                 children: [
                   if (resultado == comparacion.mejorUnLugar)
                     Text(
-                      'MÁS BARATO',
+                      context.t.masBaratoMayus,
                       style: tema.textTheme.labelMedium?.copyWith(
                         color: tema.colorScheme.primary,
                         fontWeight: FontWeight.w700,
@@ -235,8 +259,12 @@ class _UnoSolo extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     resultado.esCompleta
-                        ? '${resultado.cantidadPrecios} de ${resultado.totalProductos} precios'
-                        : '${resultado.cantidadPrecios} de ${resultado.totalProductos} precios · Faltan: ${resultado.faltantes.map((item) => item.nombre).join(', ')}',
+                        ? context.t.nDePrecios(
+                            resultado.cantidadPrecios,
+                            resultado.totalProductos,
+                          )
+                        : '${context.t.nDePrecios(resultado.cantidadPrecios, resultado.totalProductos)} · '
+                              '${context.t.faltan(resultado.faltantes.map((item) => item.nombre).join(', '))}',
                     style: tema.textTheme.bodySmall?.copyWith(
                       color: resultado.esCompleta
                           ? tema.colorScheme.onSurfaceVariant
@@ -273,9 +301,7 @@ class _Repartido extends StatelessWidget {
     final reparto = comparacion.repartido;
     final tema = Theme.of(context);
     if (reparto == null) {
-      return const Tarjeta(
-        child: Text('No hay suficientes precios para repartir.'),
-      );
+      return Tarjeta(child: Text(context.t.noHayPreciosParaRepartir));
     }
     final ahorro = reparto.ahorro;
 
@@ -283,10 +309,11 @@ class _Repartido extends StatelessWidget {
     // cuando supera `AHORRO_MINIMO_REPARTIR` (es decir, cuando se recomienda).
     if (!EstadoPro.repartoDisponible(esPro: esPro)) {
       return Tarjeta(
+        onTap: () => mostrarHojaPro(context, titulo: EstadoPro.tituloReparto),
         child: Text(
           reparto.recomendado && ahorro != null
-              ? 'Repartiendo ahorrarías ${ahorro.formatear(moneda)} · Pro'
-              : 'El reparto detallado está disponible con Pro.',
+              ? context.t.repartiendoAhorrarias(ahorro.formatear(moneda))
+              : context.t.repartoConPro,
           style: tema.textTheme.titleMedium,
         ),
       );
@@ -306,7 +333,9 @@ class _Repartido extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                reparto.recomendado ? 'RECOMENDADO' : 'NO RECOMENDADO',
+                reparto.recomendado
+                    ? context.t.recomendado
+                    : context.t.noRecomendado,
                 style: tema.textTheme.labelMedium?.copyWith(
                   color: reparto.recomendado
                       ? tema.colorScheme.primary
@@ -315,7 +344,7 @@ class _Repartido extends StatelessWidget {
                 ),
               ),
               Text(
-                'Comprando en ${reparto.tiendas.length} ${reparto.tiendas.length == 1 ? 'lugar' : 'lugares'}',
+                context.t.comprandoEn(reparto.tiendas.length),
                 style: tema.textTheme.bodySmall,
               ),
               Text(
@@ -324,16 +353,13 @@ class _Repartido extends StatelessWidget {
               ),
               if (ahorro != null && ahorro.centavos > 0)
                 Text(
-                  '${ahorro.formatear(moneda)} menos que en un solo lugar',
+                  context.t.menosQueUnLugar(ahorro.formatear(moneda)),
                   style: tema.textTheme.bodyMedium?.copyWith(
                     color: tema.colorScheme.primary,
                   ),
                 ),
               if (!reparto.recomendado && ahorro != null)
-                Text(
-                  'El ahorro no llega al mínimo para recomendar repartir.',
-                  style: tema.textTheme.bodySmall,
-                ),
+                Text(context.t.ahorroNoLlega, style: tema.textTheme.bodySmall),
             ],
           ),
         ),
@@ -395,7 +421,7 @@ class _AvisoIncompleto extends StatelessWidget {
     final tema = Theme.of(context);
     return Tarjeta(
       child: Text(
-        'Ninguna tienda tiene todos los precios',
+        context.t.ningunaTiendaCompleta,
         style: tema.textTheme.titleSmall?.copyWith(
           color: tema.colorScheme.error,
         ),
@@ -419,10 +445,7 @@ class _PreciosViejos extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            items.length == 1
-                ? 'Este resultado usa 1 precio viejo. Revísalo:'
-                : 'Este resultado usa ${items.length} precios viejos. '
-                      'Revísalos:',
+            context.t.preciosViejosUsados(items.length),
             style: tema.textTheme.bodyMedium,
           ),
           const SizedBox(height: 4),
@@ -444,8 +467,7 @@ class _PreciosViejos extends StatelessWidget {
   }
 }
 
-/// RN-42: productos sin precio en ninguna tienda. Si tienen precios en otra
-/// unidad, se dice cuál y se ofrece cambiar la unidad en la lista (RN-25).
+/// RN-42: productos sin precio en ninguna tienda.
 class _SinPrecio extends StatelessWidget {
   const _SinPrecio({
     required this.comparacion,
@@ -460,44 +482,15 @@ class _SinPrecio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final conAviso = [
-      for (final item in comparacion.sinPrecioEnNinguna)
-        if (comparacion.avisosUnidad[item.id] != null) item,
-    ];
-    final sinAviso = [
-      for (final item in comparacion.sinPrecioEnNinguna)
-        if (comparacion.avisosUnidad[item.id] == null) item,
-    ];
+    final sinAviso = comparacion.sinPrecioEnNinguna;
     return Tarjeta(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Sin precio en ninguna tienda',
-            style: tema.textTheme.titleSmall,
-          ),
+          Text(context.t.sinPrecioEnNinguna, style: tema.textTheme.titleSmall),
           if (sinAviso.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(sinAviso.map((item) => item.nombre).join(', ')),
-          ],
-          for (final item in conAviso) ...[
-            const SizedBox(height: 10),
-            Text(
-              '${item.nombre}: ${comparacion.avisosUnidad[item.id]}',
-              style: tema.textTheme.bodyMedium?.copyWith(
-                color: tema.colorScheme.error,
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () =>
-                  abrir(PantallaProducto(listaId: listaId, item: item)),
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-              ),
-              icon: const Icon(Icons.straighten, size: 18),
-              label: const Text('Cambiar unidad'),
-            ),
           ],
         ],
       ),

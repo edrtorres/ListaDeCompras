@@ -1,6 +1,8 @@
 import '../../domain/comun/resultado.dart';
 import '../../domain/constantes/valores_configurables.dart';
 import '../../domain/repositorios/repositorio_ajustes.dart';
+import '../../domain/valores/apariencia.dart';
+import '../../domain/valores/idioma.dart';
 import '../../domain/valores/moneda.dart';
 import '../base_datos/base_datos.dart';
 
@@ -16,6 +18,29 @@ final class RepositorioAjustesDrift implements RepositorioAjustes {
   static const claveAhorroMinimo = 'ahorroMinimoRepartir';
   static const claveMaxTiendas = 'maxTiendasRepartir';
   static const claveEsPro = 'esPro';
+  static const clavePrimerosPasos = 'primerosPasosTerminados';
+  static const claveIdioma = 'idioma';
+  static const claveApariencia = 'apariencia';
+
+  @override
+  Stream<Idioma?> observarIdioma() =>
+      (_bd.select(_bd.ajustes)..where((a) => a.clave.equals(claveIdioma)))
+          .watchSingleOrNull()
+          .map((fila) => Idioma.desdeCodigo(fila?.valor));
+
+  @override
+  Future<void> guardarIdioma(Idioma idioma) =>
+      _guardar(claveIdioma, idioma.codigo);
+
+  @override
+  Stream<Apariencia> observarApariencia() =>
+      (_bd.select(_bd.ajustes)..where((a) => a.clave.equals(claveApariencia)))
+          .watchSingleOrNull()
+          .map((fila) => Apariencia.desdeCodigo(fila?.valor));
+
+  @override
+  Future<void> guardarApariencia(Apariencia apariencia) =>
+      _guardar(claveApariencia, apariencia.codigo);
 
   /// RN-50: el símbolo escrito por el usuario. Si todavía no lo cambió desde
   /// que la moneda se elegía de una lista, se usa el símbolo de aquel código.
@@ -58,6 +83,17 @@ final class RepositorioAjustesDrift implements RepositorioAjustes {
   @override
   Future<void> guardarEsPro(bool esPro) =>
       _guardar(claveEsPro, esPro ? 'true' : 'false');
+
+  @override
+  Stream<bool> observarPrimerosPasosTerminados() =>
+      (_bd.select(_bd.ajustes)
+            ..where((a) => a.clave.equals(clavePrimerosPasos)))
+          .watchSingleOrNull()
+          .map((fila) => fila?.valor == 'true');
+
+  @override
+  Future<void> guardarPrimerosPasosTerminados() =>
+      _guardar(clavePrimerosPasos, 'true');
 
   @override
   Stream<int> observarDiasPrecioViejo() => _observarEntero(

@@ -12,6 +12,7 @@ import '../tema/colores.dart';
 import '../tema/fuentes.dart';
 import '../tema/tema_app.dart';
 import 'iconos_splash.dart';
+import '../textos/textos_app.dart';
 
 /// Splash 3D oscuro del diseño. Anima la bolsa, los chips y la tarjeta de
 /// presupuesto mientras se abre la base de datos, y luego pasa a Mis listas.
@@ -104,7 +105,7 @@ class _PantallaSplashState extends ConsumerState<PantallaSplash>
             behavior: HitTestBehavior.opaque,
             onTap: _irAInicio,
             child: Semantics(
-              label: 'Lista de compras. Toca para entrar',
+              label: context.t.tocaParaEntrar,
               button: true,
               child: DecoratedBox(
                 decoration: const BoxDecoration(
@@ -197,7 +198,7 @@ class _Escena extends StatelessWidget {
                 'assets/imagenes/bolsa_splash.svg',
                 width: 200,
                 height: 200,
-                semanticsLabel: 'Bolsa de compras con verduras',
+                semanticsLabel: context.t.bolsaDeCompras,
               ),
             ),
           ),
@@ -219,10 +220,10 @@ class _Escena extends StatelessWidget {
           top: 494,
           child: _Sube(
             progreso: texto,
-            child: const Column(
+            child: Column(
               children: [
                 Text(
-                  'Lista de\ncompras',
+                  context.t.tituloSplash,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: Fuentes.titulos,
@@ -234,7 +235,7 @@ class _Escena extends StatelessWidget {
                 ),
                 SizedBox(height: 12),
                 Text(
-                  'Anota, compara y compra sin pasarte',
+                  context.t.lemaSplash,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 16, color: Colores.textoSuave),
                 ),
@@ -257,7 +258,7 @@ class _Escena extends StatelessWidget {
             right: 0,
             bottom: 18,
             child: Text(
-              'Versión $version',
+              context.t.version(version!),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Color(0xFFBFD6C6)),
             ),
@@ -406,13 +407,13 @@ class _Etiqueta extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             )
-          : const Row(
+          : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.check_rounded, size: 16, color: Colores.verdeMarca),
                 SizedBox(width: 6),
                 Text(
-                  'Leche',
+                  context.t.leche,
                   style: TextStyle(
                     fontFamily: Fuentes.titulos,
                     color: Color(0xFF1F5C3A),
@@ -451,11 +452,11 @@ class _TarjetaPresupuesto extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Cifras ilustrativas del diseño, ya en el formato de RN-53.
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: Text(
-                  'Presupuesto L 5,000.00',
+                  context.t.presupuestoEjemplo,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: Color(0xFFE3F0E7)),
                 ),
@@ -463,7 +464,7 @@ class _TarjetaPresupuesto extends StatelessWidget {
               SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Te quedan L 1,350.00',
+                  context.t.teQuedanEjemplo,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,

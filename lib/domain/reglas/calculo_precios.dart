@@ -76,6 +76,19 @@ abstract final class CalculoPrecios {
     Unidad unidadLista,
     Cantidad cantidadLista,
   ) {
+    final mejor = masBaratoCompatible(precios, unidadLista);
+    return mejor == null
+        ? null
+        : costoCatalogo(mejor, unidadLista, cantidadLista);
+  }
+
+  /// RN-25: el precio compatible con [unidadLista] más bajo por unidad base
+  /// (empate: el más reciente), o null si no hay. Su tienda es la que se
+  /// muestra junto al costo.
+  static PrecioCatalogo? masBaratoCompatible(
+    List<PrecioCatalogo> precios,
+    Unidad unidadLista,
+  ) {
     PrecioCatalogo? mejor;
     Fraccion? mejorPorBase;
     for (final precio in precios) {
@@ -90,10 +103,23 @@ abstract final class CalculoPrecios {
         mejorPorBase = porBase;
       }
     }
-    return mejor == null
-        ? null
-        : costoCatalogo(mejor, unidadLista, cantidadLista);
+    return mejor;
   }
+
+  /// RN-34 y RN-38: lleva cada precio de [precios] a la presentación
+  /// [cantidad] [unidad]. Devuelve tienda → centavos solo de los que se
+  /// pueden convertir (misma dimensión, RN-35); cada monto se redondea una
+  /// sola vez (RN-55). Los que faltan pasan al historial.
+  static Map<int, int> convertirAPresentacion(
+    List<PrecioCatalogo> precios,
+    Unidad unidad,
+    Cantidad cantidad,
+  ) => {
+    for (final precio in precios)
+      if (precio.tiendaId != null &&
+          precio.unidad.dimension == unidad.dimension)
+        precio.tiendaId!: costoCatalogo(precio, unidad, cantidad)!.centavos,
+  };
 
   /// RN-33: un precio es viejo si tiene más de [dias] días.
   static bool precioEsViejo(

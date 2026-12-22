@@ -93,15 +93,11 @@ final class ComparacionLista {
     required this.sinPrecioEnNinguna,
     required this.repartido,
     required this.mejorUnLugar,
-    this.avisosUnidad = const {},
   });
 
   final List<ResultadoTienda> tiendas;
   final List<ItemLista> sinPrecioEnNinguna;
 
-  /// RN-42 y RN-25: id del producto sin precio → aviso de unidad
-  /// ("hay precios por unidad, pero en la lista está en litros").
-  final Map<int, String> avisosUnidad;
   final ResultadoRepartido? repartido;
   final ResultadoTienda? mejorUnLugar;
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RN-56: nombre de la app con el teléfono en español. -->
+<resources>
+    <string name="app_name">Lista de compras</string>
+</resources>

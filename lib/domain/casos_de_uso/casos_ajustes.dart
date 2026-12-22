@@ -2,6 +2,9 @@ import '../comun/resultado.dart';
 import '../constantes/valores_configurables.dart';
 import '../repositorios/repositorio_ajustes.dart';
 import '../valores/dinero.dart';
+import '../textos/textos.dart';
+import '../valores/apariencia.dart';
+import '../valores/idioma.dart';
 import '../valores/moneda.dart';
 
 /// Casos de uso de Ajustes (RN-50 a RN-53).
@@ -11,11 +14,23 @@ final class CasosAjustes {
   final RepositorioAjustes _repo;
 
   Stream<Moneda> observarMoneda() => _repo.observarMoneda();
+
+  /// RN-56: el idioma elegido se guarda y desde ahí manda sobre el del
+  /// teléfono.
+  Future<void> cambiarIdioma(Idioma idioma) => _repo.guardarIdioma(idioma);
+
+  /// RN-57: la apariencia elegida se guarda; "automático" sigue al teléfono.
+  Future<void> cambiarApariencia(Apariencia apariencia) =>
+      _repo.guardarApariencia(apariencia);
   Stream<int> observarDiasPrecioViejo() => _repo.observarDiasPrecioViejo();
   Stream<int> observarAhorroMinimoRepartir() =>
       _repo.observarAhorroMinimoRepartir();
   Stream<int> observarMaxTiendasRepartir() =>
       _repo.observarMaxTiendasRepartir();
+
+  /// RN-17: la guía de inicio no vuelve a mostrarse.
+  Future<void> terminarPrimerosPasos() =>
+      _repo.guardarPrimerosPasosTerminados();
 
   /// RN-50 y RN-52: valida el símbolo escrito. Cambiarlo solo cambia el
   /// símbolo; ningún monto se convierte.
@@ -29,9 +44,7 @@ final class CasosAjustes {
   Future<Resultado<void>> cambiarDiasPrecioViejo(String texto) {
     final dias = int.tryParse(texto.trim());
     if (dias == null || dias < 1) {
-      return Future.value(
-        const Fallo('Escribe una cantidad de días mayor que cero'),
-      );
+      return Future.value(Fallo(Textos.actual.diasInvalidos));
     }
     return _repo
         .guardarDiasPrecioViejo(dias)
@@ -54,12 +67,7 @@ final class CasosAjustes {
     if (tiendas == null ||
         tiendas < ValoresConfigurables.minTiendasRepartir ||
         tiendas > ValoresConfigurables.maxTiendasRepartirPermitido) {
-      return Future.value(
-        Fallo(
-          'Elige entre ${ValoresConfigurables.minTiendasRepartir} y '
-          '${ValoresConfigurables.maxTiendasRepartirPermitido} tiendas',
-        ),
-      );
+      return Future.value(Fallo(Textos.actual.tiendasRepartirInvalidas));
     }
     return _repo
         .guardarMaxTiendasRepartir(tiendas)

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../comun/espacio_final.dart';
+import '../tema/tema_app.dart';
 import '../../app/dependencias.dart';
 import '../../domain/comun/resultado.dart';
 import '../../domain/constantes/valores_configurables.dart';
@@ -8,15 +10,22 @@ import '../../domain/entidades/tienda.dart';
 import '../../domain/reglas/busqueda_catalogo.dart';
 import '../../domain/valores/categoria.dart';
 import '../../domain/valores/nombre.dart';
-import '../comun/boton_principal.dart';
+import '../../domain/reglas/estado_pro.dart';
+import '../../domain/reglas/guia.dart';
+import '../comun/boton_icono.dart';
 import '../comun/dialogos.dart';
+import '../comun/pro.dart';
 import '../comun/encabezado.dart';
 import '../comun/entrada_animada.dart';
 import '../comun/estado_vacio.dart';
 import '../comun/fondo_app.dart';
 import '../comun/tarjeta.dart';
+import '../comun/icono_categoria.dart';
+import '../guia/control_guia.dart';
+import '../guia/marca_guia.dart';
 import 'dialogo_producto_catalogo.dart';
 import 'pantalla_producto_catalogo.dart';
+import '../textos/textos_app.dart';
 
 /// RN-30 a RN-37: catálogo de productos y tiendas.
 class PantallaCatalogo extends ConsumerStatefulWidget {
@@ -30,30 +39,7 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
   String _busqueda = '';
   Categoria? _categoria;
 
-  Future<void> _nuevaTienda() async {
-    final nombre = await pedirTexto(
-      context,
-      titulo: 'Nueva tienda',
-      etiqueta: 'Nombre de la tienda',
-      aceptar: 'Crear',
-      largoMaximo: ValoresConfigurables.largoNombreTienda,
-      validar: (texto) => switch (Nombre.validarTienda(texto)) {
-        Fallo(:final mensaje) => mensaje,
-        Exito() => null,
-      },
-    );
-    if (nombre == null || !mounted) return;
-    final resultado = await ref
-        .read(casosCatalogoProvider)
-        .crearTienda(nombre, esPro: ref.read(esProProvider));
-    if (!mounted) return;
-    switch (resultado) {
-      case Exito():
-        mostrarAviso(context, 'Tienda creada');
-      case Fallo(:final mensaje):
-        mostrarAviso(context, mensaje);
-    }
-  }
+  Future<void> _nuevaTienda() => crearTiendaNueva(context, ref);
 
   /// RN-72: en la versión gratis el usuario elige qué tiendas quedan
   /// activas (hasta `MAX_TIENDAS_GRATIS`); las inactivas conservan sus
@@ -76,10 +62,10 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
     final casos = ref.read(casosCatalogoProvider);
     final nombre = await pedirTexto(
       contexto,
-      titulo: 'Cambiar nombre',
-      etiqueta: 'Nombre de la tienda',
+      titulo: context.t.cambiarNombre,
+      etiqueta: context.t.nombreDeLaTienda,
       inicial: tienda.nombre,
-      aceptar: 'Guardar',
+      aceptar: context.t.guardar,
       largoMaximo: ValoresConfigurables.largoNombreTienda,
       validar: (texto) => switch (Nombre.validarTienda(texto)) {
         Fallo(:final mensaje) => mensaje,
@@ -94,8 +80,8 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
   }
 
   Future<void> _gestionarTiendas() async {
-    await showDialog<void>(
-      context: context,
+    await mostrarHoja<void>(
+      context,
       builder: (dialogContext) => Consumer(
         builder: (context, ref, _) {
           final tiendas = ref.watch(tiendasProvider).value ?? const <Tienda>[];
@@ -110,14 +96,15 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
     BuildContext dialogContext,
     List<Tienda> tiendas, {
     required bool esPro,
-  }) => AlertDialog(
-    title: const Text('Tiendas'),
+  }) => HojaFormulario(
+    title: Text(context.t.tiendas),
     content: SizedBox(
       width: double.maxFinite,
       child: tiendas.isEmpty
-          ? const Text('Aún no hay tiendas.')
+          ? Text(context.t.aunNoHayTiendas)
           : ListView.separated(
               shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
               itemCount: tiendas.length,
               separatorBuilder: (_, _) => const Divider(),
               itemBuilder: (context, indice) {
@@ -128,7 +115,9 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                   onTap: () => _renombrarTienda(dialogContext, tienda),
                   subtitle: esPro
                       ? null
-                      : Text(tienda.activa ? 'Activa' : 'Inactiva'),
+                      : Text(
+                          tienda.activa ? context.t.activa : context.t.inactiva,
+                        ),
                   leading: esPro
                       ? null
                       : Switch(
@@ -139,20 +128,19 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'Cambiar nombre',
+                        tooltip: context.t.cambiarNombre,
                         onPressed: () =>
                             _renombrarTienda(dialogContext, tienda),
                         icon: const Icon(Icons.edit_outlined),
                       ),
                       IconButton(
-                        tooltip: 'Borrar tienda',
+                        tooltip: context.t.borrarTienda,
                         onPressed: () async {
                           final borrar = await confirmar(
                             dialogContext,
-                            titulo: 'Borrar tienda',
-                            mensaje:
-                                'Se borrarán sus precios vigentes e historial.',
-                            aceptar: 'Borrar',
+                            titulo: context.t.borrarTienda,
+                            mensaje: context.t.seBorranPreciosTienda,
+                            aceptar: context.t.borrar,
                             peligro: true,
                           );
                           if (!borrar || !dialogContext.mounted) return;
@@ -172,16 +160,22 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
             ),
     ),
     actions: [
-      TextButton(
+      BotonIcono(
+        icono: Icons.close_rounded,
+        etiqueta: context.t.cerrar,
+        estilo: EstiloBoton.secundario,
         onPressed: () => Navigator.pop(dialogContext),
-        child: const Text('Cerrar'),
       ),
-      FilledButton(
-        onPressed: () {
-          Navigator.pop(dialogContext);
-          _nuevaTienda();
-        },
-        child: const Text('Nueva tienda'),
+      MarcaGuia(
+        objetivo: ObjetivoGuia.nuevaTienda,
+        child: BotonIcono(
+          icono: Icons.add_rounded,
+          etiqueta: context.t.nuevaTienda,
+          onPressed: () {
+            Navigator.pop(dialogContext);
+            _nuevaTienda();
+          },
+        ),
       ),
     ],
   );
@@ -189,7 +183,7 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
   /// RN-20: crea un producto; con [nombre], ya escrito en el formulario.
   Future<void> _nuevoProducto({String nombre = ''}) async {
     final id = await crearProductoEnCatalogo(context, nombre: nombre);
-    if (id != null && mounted) mostrarAviso(context, 'Producto creado');
+    if (id != null && mounted) mostrarAviso(context, context.t.productoCreado);
   }
 
   @override
@@ -213,32 +207,39 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                     children: [
                       Expanded(
                         child: Encabezado(
-                          titulo: 'Catálogo',
-                          subtitulo:
-                              'Productos y ${lista.length} ${lista.length == 1 ? 'tienda' : 'tiendas'}',
+                          titulo: context.t.catalogo,
+                          subtitulo: context.t.productosYTiendas(lista.length),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Administrar tiendas',
-                        onPressed: _gestionarTiendas,
-                        icon: const Icon(Icons.storefront_outlined),
+                      BotonGuia(
+                        recorrido: RecorridoGuia.catalogo,
+                        color: context.coloresApp.textoSobreFondo,
+                      ),
+                      MarcaGuia(
+                        objetivo: ObjetivoGuia.botonTiendas,
+                        child: IconButton(
+                          tooltip: context.t.administrarTiendas,
+                          onPressed: _gestionarTiendas,
+                          color: context.coloresApp.textoSobreFondo,
+                          icon: const Icon(Icons.storefront_outlined),
+                        ),
                       ),
                     ],
                   ),
-                  loading: () => const Encabezado(
-                    titulo: 'Catálogo',
-                    subtitulo: 'Productos y tiendas',
+                  loading: () => Encabezado(
+                    titulo: context.t.catalogo,
+                    subtitulo: context.t.productosYTiendasSolo,
                   ),
-                  error: (_, _) => const Encabezado(
-                    titulo: 'Catálogo',
-                    subtitulo: 'Productos y tiendas',
+                  error: (_, _) => Encabezado(
+                    titulo: context.t.catalogo,
+                    subtitulo: context.t.productosYTiendasSolo,
                   ),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: SearchBar(
-                  hintText: 'Buscar producto',
+                  hintText: context.t.buscarProducto,
                   leading: const Icon(Icons.search_rounded),
                   onChanged: (texto) => setState(() => _busqueda = texto),
                 ),
@@ -252,7 +253,7 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: const Text('Todos'),
+                        label: Text(context.t.todos),
                         selected: _categoria == null,
                         onSelected: (_) => setState(() => _categoria = null),
                       ),
@@ -276,7 +277,7 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                       const Center(child: CircularProgressIndicator()),
                   error: (error, _) => EstadoVacio(
                     icono: Icons.error_outline,
-                    titulo: 'No se pudo cargar',
+                    titulo: context.t.noSePudoCargar,
                     mensaje: error.toString(),
                   ),
                   data: (lista) {
@@ -290,31 +291,40 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                     if (filtrados.isEmpty && buscado.isNotEmpty) {
                       return EstadoVacio(
                         icono: Icons.search_off_rounded,
-                        titulo: 'No está en el catálogo',
-                        mensaje: '¿Quieres crear «$buscado»?',
-                        accion: TextButton.icon(
+                        titulo: context.t.noEstaEnCatalogo,
+                        mensaje: context.t.quieresCrear(buscado),
+                        accion: BotonIcono(
+                          icono: Icons.add_rounded,
+                          etiqueta: context.t.crearProducto,
                           onPressed: () => _nuevoProducto(nombre: buscado),
-                          icon: const Icon(Icons.add_rounded),
-                          label: const Text('Crear producto'),
                         ),
                       );
                     }
                     if (filtrados.isEmpty) {
-                      return const EstadoVacio(
+                      // RN-17: el estado vacío lleva a su paso.
+                      return EstadoVacio(
                         icono: Icons.sell_outlined,
-                        titulo: 'Sin productos',
-                        mensaje:
-                            'Crea aquí tus productos y ponles precio en '
-                            'cada tienda. Después los agregas a tus listas.',
+                        titulo: context.t.sinProductos,
+                        mensaje: context.t.creaAquiTusProductos,
+                        accion: BotonIcono(
+                          icono: Icons.add_rounded,
+                          etiqueta: context.t.crearProducto,
+                          onPressed: _nuevoProducto,
+                        ),
                       );
                     }
                     return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        12,
+                        20,
+                        espacioFinal(context),
+                      ),
                       itemCount: filtrados.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, indice) {
                         final producto = filtrados[indice];
-                        return EntradaAnimada(
+                        final tarjeta = EntradaAnimada(
                           retraso: EntradaAnimada.escalonado(indice),
                           child: Tarjeta(
                             onTap: () => Navigator.of(context).push(
@@ -324,8 +334,13 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                                 ),
                               ),
                             ),
+                            padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
                             child: Row(
                               children: [
+                                InsigniaCategoria(
+                                  categoria: producto.categoria,
+                                ),
+                                const SizedBox(width: 14),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -337,7 +352,7 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                                             .textTheme
                                             .titleMedium,
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: 2),
                                       Text(
                                         producto.categoria.etiqueta,
                                         style: Theme.of(context)
@@ -346,17 +361,29 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                                             ?.copyWith(
                                               color: Theme.of(context)
                                                   .colorScheme
-                                                  .secondary,
+                                                  .onSurfaceVariant,
                                             ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right_rounded),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ],
                             ),
                           ),
                         );
+                        // RN-17: la guía señala el primero.
+                        return indice == 0
+                            ? MarcaGuia(
+                                objetivo: ObjetivoGuia.productoCatalogo,
+                                child: tarjeta,
+                              )
+                            : tarjeta;
                       },
                     );
                   },
@@ -365,15 +392,46 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
             ],
           ),
         ),
-        floatingActionButton: EntradaAnimada(
-          retraso: const Duration(milliseconds: 350),
-          child: BotonPrincipal(
-            etiqueta: 'Nuevo producto',
-            icono: Icons.add_rounded,
-            onPressed: _nuevoProducto,
-          ),
-        ),
       ),
     );
+  }
+}
+
+/// RN-30 y RN-71: pide el nombre y crea una tienda. Con el límite lleno
+/// muestra la hoja de Pro en lugar del formulario. Devuelve true si se creó.
+Future<bool> crearTiendaNueva(BuildContext context, WidgetRef ref) async {
+  final puede = await ref
+      .read(casosCatalogoProvider)
+      .puedeCrearTienda(esPro: ref.read(esProProvider));
+  if (!context.mounted) return false;
+  if (!puede) {
+    await mostrarHojaPro(context, titulo: EstadoPro.tituloTiendas);
+    return false;
+  }
+  final nombre = await pedirTexto(
+    context,
+    titulo: context.t.nuevaTienda,
+    etiqueta: context.t.nombreDeLaTienda,
+    aceptar: context.t.crear,
+    largoMaximo: ValoresConfigurables.largoNombreTienda,
+    objetivoGuia: ObjetivoGuia.hojaTienda,
+    validar: (texto) => switch (Nombre.validarTienda(texto)) {
+      Fallo(:final mensaje) => mensaje,
+      Exito() => null,
+    },
+  );
+  if (nombre == null || !context.mounted) return false;
+  final resultado = await ref
+      .read(casosCatalogoProvider)
+      .crearTienda(nombre, esPro: ref.read(esProProvider));
+  if (!context.mounted) return false;
+  switch (resultado) {
+    case Exito():
+      ref.read(controlGuiaProvider).avisar(EventoGuia.tiendaCreada);
+      mostrarAviso(context, context.t.tiendaCreada);
+      return true;
+    case Fallo(:final mensaje):
+      mostrarAviso(context, mensaje);
+      return false;
   }
 }

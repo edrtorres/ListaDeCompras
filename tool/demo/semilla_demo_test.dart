@@ -73,6 +73,7 @@ void main() {
           nombre: nombre,
           categoria: categoria,
           unidad: unidad,
+          esPro: true,
         ),
       );
       ids[nombre] = id;
@@ -82,8 +83,6 @@ void main() {
             productoId: id,
             tiendaId: tienda,
             monto: monto,
-            cantidad: '1',
-            unidad: unidad,
           ),
         );
       }

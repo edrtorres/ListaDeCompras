@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../tema/tema_app.dart';
 import '../../app/dependencias.dart';
 import '../../domain/casos_de_uso/casos_catalogo.dart';
 import '../../domain/comun/resultado.dart';
@@ -8,13 +9,17 @@ import '../../domain/constantes/valores_configurables.dart';
 import '../../domain/entidades/producto.dart';
 import '../../domain/entidades/tienda.dart';
 import '../../domain/reglas/calculo_precios.dart';
-import '../../domain/valores/cantidad.dart';
+import '../../domain/reglas/guia.dart';
 import '../../domain/valores/dinero.dart';
-import '../../domain/valores/unidad.dart';
+import '../comun/boton_mas.dart';
+import '../comun/boton_icono.dart';
 import '../comun/dialogos.dart';
 import '../comun/fondo_app.dart';
 import '../comun/tarjeta.dart';
+import '../guia/control_guia.dart';
+import '../guia/marca_guia.dart';
 import 'dialogo_producto_catalogo.dart';
+import '../textos/textos_app.dart';
 
 /// RN-31 a RN-38: precios vigentes de un producto por tienda; desde aquí
 /// también se edita (RN-38) o se borra (RN-37) el producto.
@@ -49,12 +54,12 @@ class _PantallaProductoCatalogoState
     setState(_cargar);
   }
 
-  /// RN-38: editar nombre, categoría y unidad por defecto.
+  /// RN-38: editar nombre, categoría y presentación.
   Future<void> _editarProducto(Producto producto) async {
     final guardado = await editarProductoDelCatalogo(context, producto);
     if (guardado && mounted) {
       await _recargar();
-      if (mounted) mostrarAviso(context, 'Producto actualizado');
+      if (mounted) mostrarAviso(context, context.t.productoActualizado);
     }
   }
 
@@ -70,11 +75,9 @@ class _PantallaProductoCatalogoState
     }
     final confirmarEliminar = await confirmar(
       context,
-      titulo: 'Borrar producto',
-      mensaje:
-          'Se borrarán sus precios y su historial. En las compras terminadas '
-          'queda su nombre. No se puede deshacer.',
-      aceptar: 'Borrar',
+      titulo: context.t.borrarProducto,
+      mensaje: context.t.seBorranPreciosProducto,
+      aceptar: context.t.borrar,
       peligro: true,
     );
     if (!confirmarEliminar || !mounted) return;
@@ -96,21 +99,19 @@ class _PantallaProductoCatalogoState
     PrecioCatalogo? precio,
   }) async {
     if (tiendas.isEmpty) {
-      mostrarAviso(context, 'Primero crea una tienda');
+      mostrarAviso(context, context.t.primeroCreaTienda);
       return;
     }
-    final datos = await showDialog<_DatosPrecio>(
-      context: context,
+    final datos = await mostrarHoja<_DatosPrecio>(
+      context,
       builder: (_) => _DialogoPrecio(
         tiendas: tiendas,
-        unidadDefecto: precio?.unidad ?? producto.unidadDefecto,
+        presentacion: producto.textoPresentacion,
+        simbolo: ref.read(monedaActualProvider).simbolo,
         tiendaInicial: precio?.tiendaId,
         montoInicial: precio == null
             ? ''
             : Dinero(precio.montoCentavos).aTextoDeCampo(),
-        cantidadInicial: precio == null
-            ? Cantidad.uno.formatear()
-            : Cantidad(precio.cantidadMilesimas).formatear(),
       ),
     );
     if (datos == null || !mounted) return;
@@ -120,14 +121,13 @@ class _PantallaProductoCatalogoState
           productoId: producto.id,
           tiendaId: datos.tiendaId,
           monto: datos.monto,
-          cantidad: datos.cantidad,
-          unidad: datos.unidad,
         );
     if (!mounted) return;
     switch (resultado) {
       case Exito():
+        ref.read(controlGuiaProvider).avisar(EventoGuia.precioGuardado);
         await _recargar();
-        if (mounted) mostrarAviso(context, 'Precio guardado');
+        if (mounted) mostrarAviso(context, context.t.precioGuardado);
       case Fallo(:final mensaje):
         mostrarAviso(context, mensaje);
     }
@@ -151,27 +151,32 @@ class _PantallaProductoCatalogoState
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Text('Precios'),
+          leading: const MarcaGuia(
+            objetivo: ObjetivoGuia.volverPrecios,
+            child: BackButton(),
+          ),
+          title: Text(context.t.precios),
           actions: [
+            const BotonGuia(recorrido: RecorridoGuia.precios),
             FutureBuilder<Producto?>(
               future: _producto,
               builder: (context, snapshot) {
                 final producto = snapshot.data;
                 return PopupMenuButton<String>(
-                  tooltip: 'Opciones',
+                  tooltip: context.t.opciones,
                   onSelected: (opcion) {
                     if (producto == null) return;
                     if (opcion == 'editar') _editarProducto(producto);
                     if (opcion == 'borrar') _borrarProducto(producto);
                   },
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
                     PopupMenuItem(
                       value: 'editar',
-                      child: Text('Editar producto'),
+                      child: Text(context.t.editarProducto),
                     ),
                     PopupMenuItem(
                       value: 'borrar',
-                      child: Text('Borrar producto'),
+                      child: Text(context.t.borrarProducto),
                     ),
                   ],
                 );
@@ -191,7 +196,7 @@ class _PantallaProductoCatalogoState
             final producto = snapshot.data?.$1;
             final precios = snapshot.data?.$2 ?? const <PrecioCatalogo>[];
             if (producto == null) {
-              return const Center(child: Text('Producto no encontrado'));
+              return Center(child: Text(context.t.productoNoEncontrado));
             }
 
             final desde = CalculoPrecios.desdeCatalogo(
@@ -206,12 +211,18 @@ class _PantallaProductoCatalogoState
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
               children: [
-                Text(producto.nombre, style: tema.textTheme.headlineMedium),
+                Text(
+                  producto.nombre,
+                  style: tema.textTheme.headlineMedium?.copyWith(
+                    color: context.coloresApp.textoSobreFondo,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  '${producto.categoria.etiqueta} · ${producto.unidadDefecto.etiqueta}',
+                  '${producto.categoria.etiqueta} · '
+                  '${producto.textoPresentacion}',
                   style: tema.textTheme.bodyMedium?.copyWith(
-                    color: tema.colorScheme.onSurfaceVariant,
+                    color: context.coloresApp.textoSuaveSobreFondo,
                   ),
                 ),
                 if (desde != null) ...[
@@ -223,7 +234,7 @@ class _PantallaProductoCatalogoState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Más barato'),
+                              Text(context.t.masBarato),
                               Text(
                                 desde.tiendaNombre ?? '',
                                 style: tema.textTheme.titleMedium,
@@ -231,9 +242,10 @@ class _PantallaProductoCatalogoState
                             ],
                           ),
                         ),
+                        // RN-34 y RN-36: por la presentación del producto.
                         Text(
-                          '${CalculoPrecios.precioDesde(desde, producto.unidadDefecto).formatear(moneda)}'
-                          ' / ${producto.unidadDefecto.etiqueta}',
+                          '${Dinero(desde.montoCentavos).formatear(moneda)}'
+                          ' / ${producto.textoPresentacion}',
                           style: tema.textTheme.titleLarge?.copyWith(
                             color: tema.colorScheme.primary,
                           ),
@@ -243,12 +255,17 @@ class _PantallaProductoCatalogoState
                   ),
                 ],
                 const SizedBox(height: 20),
-                Text('Precio por tienda', style: tema.textTheme.titleSmall),
+                Text(
+                  context.t.precioPorTienda,
+                  style: tema.textTheme.titleSmall?.copyWith(
+                    color: context.coloresApp.textoSuaveSobreFondo,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 if (ordenados.isEmpty)
                   Tarjeta(
                     child: Text(
-                      'Aún no hay precios para este producto.',
+                      context.t.aunNoHayPrecios,
                       style: tema.textTheme.bodyMedium,
                     ),
                   )
@@ -282,8 +299,8 @@ class _PantallaProductoCatalogoState
                                           );
                                       return Text(
                                         viejo
-                                            ? 'Precio viejo'
-                                            : 'Precio vigente',
+                                            ? context.t.precioViejo
+                                            : context.t.precioVigente,
                                         style: tema.textTheme.bodySmall
                                             ?.copyWith(
                                               color: viejo
@@ -298,21 +315,12 @@ class _PantallaProductoCatalogoState
                                 ],
                               ),
                             ),
-                            // RN-34: el monto con su presentación.
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  Dinero(ordenados[indice].montoCentavos)
-                                      .formatear(moneda),
-                                  style: tema.textTheme.titleMedium,
-                                ),
-                                Text(
-                                  Cantidad(ordenados[indice].cantidadMilesimas)
-                                      .conUnidad(ordenados[indice].unidad),
-                                  style: tema.textTheme.bodySmall,
-                                ),
-                              ],
+                            // RN-34: el monto, por la presentación del
+                            // producto (la misma para todas las tiendas).
+                            Text(
+                              Dinero(ordenados[indice].montoCentavos)
+                                  .formatear(moneda),
+                              style: tema.textTheme.titleMedium,
                             ),
                           ],
                         ),
@@ -322,18 +330,16 @@ class _PantallaProductoCatalogoState
             );
           },
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: FilledButton.icon(
-              onPressed: () async {
-                final producto = await _producto;
-                if (producto == null || !mounted) return;
-                await _editarPrecio(producto: producto, tiendas: tiendas);
-              },
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Agregar precio'),
-            ),
+        // Solo "+" (Edwin, 2026-12-21: nada de botones con texto).
+        floatingActionButton: MarcaGuia(
+          objetivo: ObjetivoGuia.masPrecio,
+          child: BotonMas(
+            tooltip: context.t.agregarPrecio,
+            onPressed: () async {
+              final producto = await _producto;
+              if (producto == null || !mounted) return;
+              await _editarPrecio(producto: producto, tiendas: tiendas);
+            },
           ),
         ),
       ),
@@ -342,28 +348,28 @@ class _PantallaProductoCatalogoState
 }
 
 final class _DatosPrecio {
-  const _DatosPrecio(this.tiendaId, this.monto, this.cantidad, this.unidad);
+  const _DatosPrecio(this.tiendaId, this.monto);
 
   final int tiendaId;
   final String monto;
-  final String cantidad;
-  final Unidad unidad;
 }
 
+/// RN-34: la hoja del precio pide solo la tienda y el monto; la
+/// presentación es la del producto y se muestra como referencia.
 class _DialogoPrecio extends StatefulWidget {
   const _DialogoPrecio({
     required this.tiendas,
-    required this.unidadDefecto,
+    required this.presentacion,
+    required this.simbolo,
     this.tiendaInicial,
     this.montoInicial = '',
-    this.cantidadInicial = '1',
   });
 
   final List<Tienda> tiendas;
-  final Unidad unidadDefecto;
+  final String presentacion;
+  final String simbolo;
   final int? tiendaInicial;
   final String montoInicial;
-  final String cantidadInicial;
 
   @override
   State<_DialogoPrecio> createState() => _DialogoPrecioState();
@@ -374,77 +380,57 @@ class _DialogoPrecioState extends State<_DialogoPrecio> {
       widget.tiendaInicial ??
       (widget.tiendas.isEmpty ? 0 : widget.tiendas.first.id);
   late final _monto = TextEditingController(text: widget.montoInicial);
-  late final _cantidad = TextEditingController(text: widget.cantidadInicial);
-  late Unidad _unidad = widget.unidadDefecto;
 
   @override
   void dispose() {
     _monto.dispose();
-    _cantidad.dispose();
     super.dispose();
   }
 
+  void _guardar() =>
+      Navigator.pop(context, _DatosPrecio(_tiendaId, _monto.text));
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Precio'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<int>(
-              initialValue: _tiendaId,
-              decoration: const InputDecoration(labelText: 'Tienda'),
-              items: [
-                for (final tienda in widget.tiendas)
-                  DropdownMenuItem(
-                    value: tienda.id,
-                    child: Text(tienda.nombre),
-                  ),
-              ],
-              onChanged: (valor) =>
-                  setState(() => _tiendaId = valor ?? _tiendaId),
+    return HojaFormulario(
+      objetivoGuia: ObjetivoGuia.hojaPrecio,
+      title: Text(context.t.precio),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<int>(
+            initialValue: _tiendaId,
+            decoration: InputDecoration(labelText: context.t.tienda),
+            items: [
+              for (final tienda in widget.tiendas)
+                DropdownMenuItem(value: tienda.id, child: Text(tienda.nombre)),
+            ],
+            onChanged: (valor) =>
+                setState(() => _tiendaId = valor ?? _tiendaId),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _monto,
+            autofocus: widget.montoInicial.isEmpty,
+            keyboardType: tecladoMonto,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _guardar(),
+            decoration: InputDecoration(
+              labelText: context.t.precio,
+              prefixText: '${widget.simbolo} ',
+              hintText: '0.00',
+              // "por 1 lb": la presentación del producto (RN-34).
+              suffixText: 'por ${widget.presentacion}',
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _monto,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(labelText: 'Monto total'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _cantidad,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(labelText: 'Presentación'),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<Unidad>(
-              initialValue: _unidad,
-              decoration: const InputDecoration(labelText: 'Unidad'),
-              items: [
-                for (final unidad in Unidad.values)
-                  DropdownMenuItem(value: unidad, child: Text(unidad.etiqueta)),
-              ],
-              onChanged: (valor) => setState(() => _unidad = valor ?? _unidad),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            _DatosPrecio(_tiendaId, _monto.text, _cantidad.text, _unidad),
-          ),
-          child: const Text('Guardar'),
+        BotonIcono.cancelar(context),
+        BotonIcono(
+          icono: Icons.check_rounded,
+          etiqueta: context.t.guardar,
+          onPressed: _guardar,
         ),
       ],
     );

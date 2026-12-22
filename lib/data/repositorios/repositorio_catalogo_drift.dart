@@ -6,6 +6,7 @@ import '../../domain/repositorios/repositorio_catalogo.dart';
 import '../../domain/valores/categoria.dart';
 import '../../domain/valores/unidad.dart';
 import '../base_datos/base_datos.dart';
+import '../base_datos/presentacion.dart';
 
 /// Implementación Drift del catálogo local (RN-01, RN-30 a RN-37).
 final class RepositorioCatalogoDrift implements RepositorioCatalogo {
@@ -49,6 +50,7 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
     required String nombreNormalizado,
     required Categoria categoria,
     required Unidad unidadDefecto,
+    required int presentacionMilesimas,
     required DateTime creadoEn,
   }) => _bd
       .into(_bd.productos)
@@ -58,14 +60,9 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
           nombreNormalizado: nombreNormalizado,
           categoria: categoria,
           unidadDefecto: unidadDefecto,
+          presentacionMilesimas: Value(presentacionMilesimas),
           creadoEn: creadoEn,
         ),
-      );
-
-  @override
-  Future<void> actualizarUnidadProducto(int id, Unidad unidad) =>
-      (_bd.update(_bd.productos)..where((p) => p.id.equals(id))).write(
-        ProductosCompanion(unidadDefecto: Value(unidad)),
       );
 
   @override
@@ -75,6 +72,8 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
     required String nombreNormalizado,
     required Categoria categoria,
     required Unidad unidadDefecto,
+    required int presentacionMilesimas,
+    Map<int, int>? preciosConvertidos,
   }) => _bd.transaction(() async {
     await (_bd.update(_bd.productos)..where((p) => p.id.equals(id))).write(
       ProductosCompanion(
@@ -82,8 +81,18 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
         nombreNormalizado: Value(nombreNormalizado),
         categoria: Value(categoria),
         unidadDefecto: Value(unidadDefecto),
+        presentacionMilesimas: Value(presentacionMilesimas),
       ),
     );
+    if (preciosConvertidos != null) {
+      await aplicarPresentacion(
+        _bd,
+        productoId: id,
+        unidad: unidadDefecto,
+        presentacionMilesimas: presentacionMilesimas,
+        preciosConvertidos: preciosConvertidos,
+      );
+    }
     // RN-38: solo las listas activas; las archivadas conservan su copia.
     final activas = _bd.selectOnly(_bd.listas)
       ..addColumns([_bd.listas.id])
@@ -133,6 +142,23 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
               ..addColumns([cuenta])
               ..where(_bd.tiendas.activa.equals(true)))
             .getSingle();
+    return fila.read(cuenta) ?? 0;
+  }
+
+  @override
+  Stream<int> observarCantidadPrecios() {
+    final cuenta = _bd.precios.id.count();
+    return (_bd.selectOnly(_bd.precios)..addColumns([cuenta]))
+        .watchSingle()
+        .map((fila) => fila.read(cuenta) ?? 0);
+  }
+
+  @override
+  Future<int> contarProductos() async {
+    final cuenta = _bd.productos.id.count();
+    final fila = await (_bd.selectOnly(
+      _bd.productos,
+    )..addColumns([cuenta])).getSingle();
     return fila.read(cuenta) ?? 0;
   }
 
@@ -281,11 +307,23 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
   Future<void> borrarProducto(int productoId) =>
       (_bd.delete(_bd.productos)..where((p) => p.id.equals(productoId))).go();
 
+  @override
+  Future<List<PrecioCatalogo>> preciosVigentesTodos(int productoId) async {
+    final filas = await (_bd.select(_bd.precios).join([
+      innerJoin(_bd.tiendas, _bd.tiendas.id.equalsExp(_bd.precios.tiendaId)),
+    ])..where(_bd.precios.productoId.equals(productoId))).get();
+    return [
+      for (final fila in filas)
+        _aPrecio(fila.readTable(_bd.precios), fila.readTable(_bd.tiendas)),
+    ];
+  }
+
   static Producto _aProducto(ProductoFila fila) => Producto(
     id: fila.id,
     nombre: fila.nombre,
     categoria: fila.categoria,
     unidadDefecto: fila.unidadDefecto,
+    presentacionMilesimas: fila.presentacionMilesimas,
   );
 
   static PrecioCatalogo _aPrecio(PrecioFila precio, TiendaFila tienda) =>

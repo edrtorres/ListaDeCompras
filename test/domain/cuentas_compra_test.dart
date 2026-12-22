@@ -136,4 +136,51 @@ void main() {
       );
     });
   });
+
+  group('RN-81 y RN-85 · Cuentas para la tarjeta del presupuesto', () {
+    final items = [
+      item(id: 1, marcado: true, estimado: const Dinero(3000)),
+      item(id: 2, marcado: false, estimado: const Dinero(2000)),
+    ];
+
+    test('sobra lo que queda después de comprar todo', () {
+      final cuentas = CuentasCompraReglas.calcular(items, const Dinero(10000));
+      expect(
+        CuentasCompraReglas.sobranSiCompraTodo(cuentas, const Dinero(10000)),
+        const Dinero(5000),
+      );
+    });
+
+    test('no sobra nada si alcanza justo, si se pasa o sin presupuesto', () {
+      final justo = CuentasCompraReglas.calcular(items, const Dinero(5000));
+      expect(
+        CuentasCompraReglas.sobranSiCompraTodo(justo, const Dinero(5000)),
+        isNull,
+      );
+      final pasado = CuentasCompraReglas.calcular(items, const Dinero(1000));
+      expect(
+        CuentasCompraReglas.sobranSiCompraTodo(pasado, const Dinero(1000)),
+        isNull,
+      );
+      final sin = CuentasCompraReglas.calcular(items, null);
+      expect(CuentasCompraReglas.sobranSiCompraTodo(sin, null), isNull);
+    });
+
+    test('la barra es lo del carrito sobre el presupuesto, de 0 a 1', () {
+      final cuentas = CuentasCompraReglas.calcular(items, const Dinero(10000));
+      expect(CuentasCompraReglas.avanceGasto(cuentas, const Dinero(10000)), .3);
+      expect(CuentasCompraReglas.avanceGasto(cuentas, const Dinero(1000)), 1);
+      expect(CuentasCompraReglas.avanceGasto(cuentas, Dinero.cero), 1);
+    });
+  });
+
+  test('RN-21 · solo peso y volumen admiten decimales', () {
+    expect(
+      [
+        for (final u in Unidad.values)
+          if (u.admiteDecimales) u,
+      ],
+      [Unidad.lb, Unidad.kg, Unidad.litro, Unidad.galon],
+    );
+  });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -17,8 +18,11 @@ import '../domain/repositorios/repositorio_ajustes.dart';
 import '../domain/repositorios/repositorio_archivos.dart';
 import '../domain/repositorios/repositorio_catalogo.dart';
 import '../domain/repositorios/repositorio_listas.dart';
+import '../domain/repositorios/servicio_compra_pro.dart';
 import '../domain/entidades/producto.dart';
 import '../domain/entidades/tienda.dart';
+import '../domain/valores/apariencia.dart';
+import '../domain/valores/idioma.dart';
 import '../domain/valores/moneda.dart';
 
 /// Raíz de composición: aquí se arman las dependencias de cada capa.
@@ -94,7 +98,8 @@ final esProProvider = Provider<bool>(
   (ref) => ref.watch(estadoProProvider).value ?? false,
 );
 
-final servicioFacturacionProvider = Provider<ServicioFacturacion>((ref) {
+/// RN-74: la compra Pro. Las pantallas solo ven la interfaz del dominio.
+final servicioFacturacionProvider = Provider<ServicioCompraPro>((ref) {
   final servicio = ServicioFacturacion(ref.watch(repositorioAjustesProvider));
   ref.onDispose(servicio.dispose);
   return servicio;
@@ -109,6 +114,30 @@ final facturacionActivaProvider = Provider<bool>(
 /// RN-50: moneda de la app.
 final monedaProvider = StreamProvider<Moneda>(
   (ref) => ref.watch(repositorioAjustesProvider).observarMoneda(),
+);
+
+/// RN-57: apariencia elegida en Ajustes (automática: la del teléfono).
+final aparienciaProvider = StreamProvider<Apariencia>(
+  (ref) => ref.watch(repositorioAjustesProvider).observarApariencia(),
+);
+
+/// RN-56: idioma elegido en Ajustes (null: el del teléfono).
+final idiomaElegidoProvider = StreamProvider<Idioma?>(
+  (ref) => ref.watch(repositorioAjustesProvider).observarIdioma(),
+);
+
+/// RN-56: idioma del teléfono. Las pruebas lo fijan en español.
+final idiomaTelefonoProvider = Provider<Idioma>(
+  (ref) => Idioma.delTelefono(
+    WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+  ),
+);
+
+/// RN-56: idioma de la app: el elegido o, si no hay, el del teléfono.
+final idiomaProvider = Provider<Idioma>(
+  (ref) =>
+      ref.watch(idiomaElegidoProvider).value ??
+      ref.watch(idiomaTelefonoProvider),
 );
 
 /// Moneda actual, o la de por defecto mientras carga.
@@ -133,6 +162,16 @@ final productosCatalogoProvider = StreamProvider<List<Producto>>(
 
 final tiendasProvider = StreamProvider<List<Tienda>>(
   (ref) => ref.watch(repositorioCatalogoProvider).observarTiendas(),
+);
+
+/// RN-17: datos de la guía "Primeros pasos".
+final cantidadPreciosProvider = StreamProvider<int>(
+  (ref) => ref.watch(repositorioCatalogoProvider).observarCantidadPrecios(),
+);
+
+final primerosPasosTerminadosProvider = StreamProvider<bool>(
+  (ref) =>
+      ref.watch(repositorioAjustesProvider).observarPrimerosPasosTerminados(),
 );
 
 final diasPrecioViejoProvider = StreamProvider<int>(

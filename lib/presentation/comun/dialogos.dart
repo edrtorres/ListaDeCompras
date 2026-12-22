@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/reglas/guia.dart';
+import '../guia/marca_guia.dart';
+import 'boton_icono.dart';
+
 /// Muestra un aviso corto abajo de la pantalla.
 void mostrarAviso(BuildContext context, String mensaje) {
   ScaffoldMessenger.of(context)
@@ -7,8 +11,89 @@ void mostrarAviso(BuildContext context, String mensaje) {
     ..showSnackBar(SnackBar(content: Text(mensaje)));
 }
 
-/// Pide confirmación. Devuelve true si el usuario aceptó.
-/// Con [peligro], el botón de aceptar va en el color de error.
+/// Abre una hoja inferior (nunca un diálogo) con lo que arma [builder],
+/// normalmente una [HojaFormulario]. Con el teclado abierto la hoja sube y
+/// la última línea queda encima de la barra de Android.
+Future<T?> mostrarHoja<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    builder: (context) => SafeArea(top: false, child: builder(context)),
+  );
+}
+
+/// Contenido de una hoja inferior de formulario: [title] arriba, [content]
+/// y los botones [actions] (solo ícono, [BotonIcono]) abajo a la derecha. Se desplaza si el texto crece
+/// y deja lugar al teclado.
+class HojaFormulario extends StatelessWidget {
+  const HojaFormulario({
+    super.key,
+    required this.title,
+    required this.content,
+    this.actions = const [],
+    this.objetivoGuia,
+  });
+
+  final Widget title;
+  final Widget content;
+  final List<Widget> actions;
+
+  /// La hoja es un paso de la guía (RN-17).
+  final ObjetivoGuia? objetivoGuia;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final teclado = MediaQuery.viewInsetsOf(context).bottom;
+    final objetivo = objetivoGuia;
+    final hoja = Padding(
+      padding: EdgeInsets.only(bottom: teclado),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DefaultTextStyle.merge(
+              style: tema.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: tema.colorScheme.onSurface,
+              ),
+              child: Semantics(header: true, child: title),
+            ),
+            const SizedBox(height: 16),
+            DefaultTextStyle.merge(
+              style: tema.textTheme.bodyLarge?.copyWith(
+                color: tema.colorScheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+              child: content,
+            ),
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 16,
+                runSpacing: 12,
+                children: actions,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    return objetivo == null ? hoja : MarcaGuia(objetivo: objetivo, child: hoja);
+  }
+}
+
+/// Pide confirmación en una hoja inferior. Devuelve true si el usuario
+/// aceptó. Con [peligro], el botón de aceptar es un bote de basura en el
+/// color de error; si no, un ✓. [aceptar] es su nombre para TalkBack.
 Future<bool> confirmar(
   BuildContext context, {
   required String titulo,
@@ -16,23 +101,18 @@ Future<bool> confirmar(
   required String aceptar,
   bool peligro = false,
 }) async {
-  final esquema = Theme.of(context).colorScheme;
-  final respuesta = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
+  final respuesta = await mostrarHoja<bool>(
+    context,
+    builder: (context) => HojaFormulario(
       title: Text(titulo),
       content: Text(mensaje),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancelar'),
-        ),
-        TextButton(
-          style: peligro
-              ? TextButton.styleFrom(foregroundColor: esquema.error)
-              : null,
+        BotonIcono.cancelar(context, resultado: false),
+        BotonIcono(
+          icono: peligro ? Icons.delete_outline_rounded : Icons.check_rounded,
+          etiqueta: aceptar,
+          estilo: peligro ? EstiloBoton.peligro : EstiloBoton.principal,
           onPressed: () => Navigator.pop(context, true),
-          child: Text(aceptar),
         ),
       ],
     ),
@@ -40,44 +120,40 @@ Future<bool> confirmar(
   return respuesta ?? false;
 }
 
-/// Deja elegir una de varias [opciones] (valor, texto). Devuelve null si el
-/// usuario cancela.
+/// Deja elegir una de varias [opciones] (valor, texto) en una hoja
+/// inferior. Devuelve null si el usuario cancela.
 Future<T?> elegirOpcion<T>(
   BuildContext context, {
   required String titulo,
   required List<(T, String)> opciones,
 }) {
-  return showDialog<T>(
-    context: context,
-    builder: (context) => SimpleDialog(
+  return mostrarHoja<T>(
+    context,
+    builder: (context) => HojaFormulario(
       title: Text(titulo),
-      children: [
-        for (final (valor, texto) in opciones)
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, valor),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            child: Text(texto),
-          ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (valor, texto) in opciones)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: 48,
+              title: Text(texto),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.pop(context, valor),
             ),
-          ),
-        ),
-      ],
+        ],
+      ),
+      actions: [BotonIcono.cancelar(context)],
     ),
   );
 }
 
 /// Pide un texto (por ejemplo, el nombre de una lista). [validar] devuelve
-/// el mensaje de error del dominio o null si el texto sirve; el diálogo solo
+/// el mensaje de error del dominio o null si el texto sirve; la hoja solo
 /// se cierra cuando es válido. Devuelve null si el usuario cancela.
 ///
-/// El diálogo es dueño de su controlador: sigue vivo mientras se cierra.
+/// La hoja es dueña de su controlador: sigue vivo mientras se cierra.
 Future<String?> pedirTexto(
   BuildContext context, {
   required String titulo,
@@ -91,9 +167,10 @@ Future<String?> pedirTexto(
   String? pista,
   String? ayuda,
   bool autofocus = true,
+  ObjetivoGuia? objetivoGuia,
 }) {
-  return showDialog<String>(
-    context: context,
+  return mostrarHoja<String>(
+    context,
     builder: (context) => _DialogoTexto(
       titulo: titulo,
       etiqueta: etiqueta,
@@ -106,6 +183,7 @@ Future<String?> pedirTexto(
       pista: pista,
       ayuda: ayuda,
       autofocus: autofocus,
+      objetivoGuia: objetivoGuia,
     ),
   );
 }
@@ -126,6 +204,7 @@ class _DialogoTexto extends StatefulWidget {
     required this.pista,
     required this.ayuda,
     required this.autofocus,
+    required this.objetivoGuia,
   });
 
   final String titulo;
@@ -139,6 +218,7 @@ class _DialogoTexto extends StatefulWidget {
   final String? pista;
   final String? ayuda;
   final bool autofocus;
+  final ObjetivoGuia? objetivoGuia;
 
   @override
   State<_DialogoTexto> createState() => _DialogoTextoState();
@@ -166,7 +246,8 @@ class _DialogoTextoState extends State<_DialogoTexto> {
   @override
   Widget build(BuildContext context) {
     final mensaje = widget.mensaje;
-    return AlertDialog(
+    return HojaFormulario(
+      objetivoGuia: widget.objetivoGuia,
       title: Text(widget.titulo),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -192,11 +273,12 @@ class _DialogoTextoState extends State<_DialogoTexto> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+        BotonIcono.cancelar(context),
+        BotonIcono(
+          icono: Icons.check_rounded,
+          etiqueta: widget.aceptar,
+          onPressed: _aceptar,
         ),
-        TextButton(onPressed: _aceptar, child: Text(widget.aceptar)),
       ],
     );
   }

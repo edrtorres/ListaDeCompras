@@ -9,6 +9,7 @@ import '../valores/cantidad.dart';
 import '../valores/categoria.dart';
 import '../valores/nombre.dart';
 import '../valores/unidad.dart';
+import '../textos/textos.dart';
 
 /// Qué se puede compartir de una lista (RN-13 y RN-63).
 sealed class RevisionCompartir {
@@ -43,22 +44,21 @@ final class NoSePuedeCompartir extends RevisionCompartir {
 /// "unidad":"litro","categoria":"lacteosYHuevos"}]}`. La cantidad va en
 /// milésimas (RN-21).
 abstract final class ArchivoLista {
-  static const mensajeInvalido = 'Este archivo no es una lista válida';
-  static const mensajeVacia = 'Una lista vacía no se puede compartir';
+  static String get mensajeInvalido => Textos.actual.archivoInvalido;
+  static String get mensajeVacia => Textos.actual.listaVaciaNoSeComparte;
 
   /// RN-61: texto que acompaña al archivo.
-  static const textoAcompana = 'Abre este archivo con la app Lista de compras';
+  static String get textoAcompana => Textos.actual.textoAcompanaArchivo;
 
   /// RN-63: aviso para una lista con más productos de los que caben.
   static String avisoDemasiados(int productos) =>
-      'Esta lista tiene $productos productos; se pueden compartir hasta '
-      '${ValoresConfigurables.maxProductosArchivo}';
+      Textos.actual.demasiadosProductosArchivo(productos);
 
   /// RN-13 y RN-63: decide si se comparte todo, solo los pendientes o nada.
   /// Nunca recorta la lista sin avisar.
   static RevisionCompartir revisar(ListaConItems lista) {
     final total = lista.items.length;
-    if (total == 0) return const NoSePuedeCompartir(mensajeVacia);
+    if (total == 0) return NoSePuedeCompartir(mensajeVacia);
     if (total <= ValoresConfigurables.maxProductosArchivo) {
       return const CompartirTodo();
     }
@@ -76,7 +76,10 @@ abstract final class ArchivoLista {
     final limpio = nombreLista
         .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '-')
         .trim();
-    return '${limpio.isEmpty ? 'Lista' : limpio}.json';
+    final nombre = limpio.isEmpty
+        ? Textos.actual.nombreArchivoPorDefecto
+        : limpio;
+    return '$nombre.json';
   }
 
   /// RN-60 a RN-62: arma el archivo. Con [soloPendientes] solo viajan los
@@ -88,7 +91,7 @@ abstract final class ArchivoLista {
     final items = soloPendientes
         ? lista.items.where((i) => !i.marcado).toList()
         : lista.items;
-    if (items.isEmpty) return const Fallo(mensajeVacia);
+    if (items.isEmpty) return Fallo(mensajeVacia);
     if (items.length > ValoresConfigurables.maxProductosArchivo) {
       return Fallo(avisoDemasiados(items.length));
     }
@@ -115,13 +118,13 @@ abstract final class ArchivoLista {
   /// anteriores) se ignoran.
   static Resultado<ListaCompartida> decodificar(List<int> bytes) {
     if (bytes.isEmpty || bytes.length > ValoresConfigurables.maxTamanoArchivo) {
-      return const Fallo(mensajeInvalido);
+      return Fallo(mensajeInvalido);
     }
     try {
       final mapa = jsonDecode(utf8.decode(bytes));
-      if (mapa is! Map) return const Fallo(mensajeInvalido);
+      if (mapa is! Map) return Fallo(mensajeInvalido);
       if (mapa['v'] != ValoresConfigurables.versionArchivo) {
-        return const Fallo(mensajeInvalido);
+        return Fallo(mensajeInvalido);
       }
       final nombre = mapa['nombre'];
       final productos = mapa['productos'];
@@ -129,21 +132,21 @@ abstract final class ArchivoLista {
           productos is! List ||
           productos.isEmpty ||
           productos.length > ValoresConfigurables.maxProductosArchivo) {
-        return const Fallo(mensajeInvalido);
+        return Fallo(mensajeInvalido);
       }
       final nombreValido = Nombre.validarLista(nombre);
       if (nombreValido is! Exito<String> || nombreValido.valor != nombre) {
-        return const Fallo(mensajeInvalido);
+        return Fallo(mensajeInvalido);
       }
       final leidos = <ProductoCompartido>[];
       for (final producto in productos) {
         final leido = _leerProducto(producto);
-        if (leido == null) return const Fallo(mensajeInvalido);
+        if (leido == null) return Fallo(mensajeInvalido);
         leidos.add(leido);
       }
       return Exito(ListaCompartida(nombre: nombre, productos: leidos));
     } catch (_) {
-      return const Fallo(mensajeInvalido);
+      return Fallo(mensajeInvalido);
     }
   }
 

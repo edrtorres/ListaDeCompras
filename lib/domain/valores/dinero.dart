@@ -2,6 +2,7 @@ import '../comun/resultado.dart';
 import '../comun/texto_decimal.dart';
 import '../constantes/valores_configurables.dart';
 import 'moneda.dart';
+import '../textos/textos.dart';
 
 /// Un monto de dinero guardado como entero en centavos (RN-04).
 ///
@@ -21,10 +22,7 @@ final class Dinero implements Comparable<Dinero> {
       maxDecimales: ValoresConfigurables.decimalesMonto,
     );
     if (centavos == null) {
-      return Fallo(
-        'Escribe un monto válido, con hasta '
-        '${ValoresConfigurables.decimalesMonto} decimales',
-      );
+      return Fallo(Textos.actual.montoInvalido);
     }
     if (centavos < ValoresConfigurables.montoMin ||
         centavos > ValoresConfigurables.maxMontoCentavos) {
@@ -33,9 +31,10 @@ final class Dinero implements Comparable<Dinero> {
         decimales: ValoresConfigurables.decimalesMonto,
       );
       return Fallo(
-        'El monto debe estar entre '
-        '${texto(ValoresConfigurables.montoMin)} y '
-        '${texto(ValoresConfigurables.maxMontoCentavos)}',
+        Textos.actual.montoRango(
+          texto(ValoresConfigurables.montoMin),
+          texto(ValoresConfigurables.maxMontoCentavos),
+        ),
       );
     }
     return Exito(Dinero(centavos));

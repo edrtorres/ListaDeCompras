@@ -22,7 +22,10 @@ abstract final class ValoresConfigurables {
   static const int largoNombreTienda = 40;
 
   // ---- Listas (RN-12, RN-72) ----
-  static const int maxListasGratis = 3;
+  static const int maxListasGratis = 2;
+
+  // ---- Catálogo en gratis (RN-75, RN-72) ----
+  static const int maxProductosGratis = 20;
 
   // ---- Cantidades (RN-21, RN-34) ----
   static const int escalaCantidad = 1000;

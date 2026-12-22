@@ -3,24 +3,30 @@ import 'package:flutter/material.dart';
 import '../../domain/constantes/valores_configurables.dart';
 import '../../domain/entidades/item_lista.dart';
 import '../../domain/valores/moneda.dart';
+import '../textos/textos_app.dart';
 
-/// Un producto de la lista: casilla para marcar, nombre, cantidad y costo
-/// (RN-14, RN-26). Con [onMarcar] nulo la casilla no se puede tocar. Con
-/// [yaNoAlcanza], el pendiente cuesta más de lo que queda (RN-85).
+/// Un producto de la lista (RN-14, RN-25, RN-26, RN-87). Tocar la fila lo
+/// tacha o destacha; mantener presionado abre la hoja para editarlo. Con
+/// [onMarcar] nulo (lista terminada) solo se lee. Con [yaNoAlcanza], el
+/// pendiente cuesta más de lo que queda (RN-85).
 class FilaProducto extends StatelessWidget {
   const FilaProducto({
     super.key,
     required this.item,
     required this.moneda,
     required this.onMarcar,
-    required this.onTap,
+    this.onEditar,
+    this.onPonerPrecio,
     this.yaNoAlcanza = false,
   });
 
   final ItemLista item;
   final Moneda moneda;
   final ValueChanged<bool>? onMarcar;
-  final VoidCallback? onTap;
+  final VoidCallback? onEditar;
+
+  /// RN-25: abre el producto en el catálogo para ponerle precio.
+  final VoidCallback? onPonerPrecio;
   final bool yaNoAlcanza;
 
   @override
@@ -28,28 +34,38 @@ class FilaProducto extends StatelessWidget {
     final esquema = Theme.of(context).colorScheme;
     final marcado = item.marcado;
     final colorTexto = marcado ? esquema.onSurfaceVariant : esquema.onSurface;
-    final costo = item.costoEstimado?.formatear(moneda) ?? 'sin precio';
+    final costo = item.costoEstimado;
     final cantidad = item.cantidad.conUnidad(item.unidad);
-    // RN-25: hay precios, pero en una unidad de otra dimensión.
-    final avisoUnidad = marcado ? null : item.avisoUnidad;
+    final alerta = yaNoAlcanza && !marcado;
+    final activa = onMarcar != null;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Row(
-          children: [
-            _Casilla(
-              marcado: marcado,
-              nombre: item.nombre,
-              onChanged: onMarcar,
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Semantics(
-                button: onTap != null,
-                hint: onTap != null ? 'Toca para editar' : null,
+    final etiqueta = [
+      item.nombre,
+      cantidad,
+      costo == null
+          ? context.t.sinPrecio
+          : [costo.formatear(moneda), ?item.tiendaEstimado].join(', '),
+      if (alerta) context.t.noAlcanza,
+    ].join(', ');
+
+    return Semantics(
+      checked: marcado,
+      label: etiqueta,
+      hint: activa ? context.t.pistaFila(marcado: marcado) : null,
+      excludeSemantics: true,
+      onTap: activa ? () => onMarcar!(!marcado) : null,
+      onLongPress: onEditar,
+      child: InkWell(
+        onTap: activa ? () => onMarcar!(!marcado) : null,
+        onLongPress: onEditar,
+        borderRadius: BorderRadius.circular(14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Row(
+            children: [
+              _Casilla(marcado: marcado, alerta: alerta),
+              const SizedBox(width: 4),
+              Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(
@@ -69,135 +85,117 @@ class FilaProducto extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        cantidad,
+                        alerta
+                            ? context.t.noAlcanzaCantidad(cantidad)
+                            : cantidad,
                         style: TextStyle(
                           fontSize: 13,
-                          color: esquema.onSurfaceVariant,
+                          fontWeight: alerta ? FontWeight.w600 : null,
+                          color: alerta
+                              ? esquema.error
+                              : esquema.onSurfaceVariant,
                         ),
                       ),
-                      if (yaNoAlcanza && !marcado) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Ya no alcanza',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: esquema.error,
-                          ),
-                        ),
-                      ],
-                      if (avisoUnidad != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          '${avisoUnidad[0].toUpperCase()}'
-                          '${avisoUnidad.substring(1)}',
-                          style: TextStyle(fontSize: 13, color: esquema.error),
-                        ),
-                        if (onTap != null)
-                          TextButton.icon(
-                            onPressed: onTap,
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            icon: const Icon(Icons.straighten, size: 18),
-                            label: const Text('Cambiar unidad'),
-                          ),
-                      ],
                     ],
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: 8, right: 10),
-              child: Text(
-                costo,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: item.costoEstimado == null
-                      ? FontWeight.w400
-                      : FontWeight.w500,
-                  fontStyle: item.costoEstimado == null
-                      ? FontStyle.italic
-                      : null,
-                  color: item.costoEstimado == null
-                      ? esquema.onSurfaceVariant
-                      : colorTexto,
-                ),
+              Padding(
+                padding: const EdgeInsets.only(left: 8, right: 12),
+                child: costo != null
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            costo.formatear(moneda),
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: colorTexto,
+                            ),
+                          ),
+                          if (item.tiendaEstimado case final tienda?)
+                            Text(
+                              tienda,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: esquema.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      )
+                    : onPonerPrecio != null && !marcado
+                    ? IconButton.filledTonal(
+                        tooltip: context.t.ponerPrecio,
+                        onPressed: onPonerPrecio,
+                        icon: const Icon(Icons.sell_outlined),
+                      )
+                    : Text(
+                        context.t.sinPrecio,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontStyle: FontStyle.italic,
+                          color: esquema.onSurfaceVariant,
+                        ),
+                      ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Casilla de 28 px dentro de un área táctil de `TAMANO_MIN_CASILLA` (48 px).
-/// Al marcarse hace un pequeño "pop", salvo con "reducir movimiento".
+/// Círculo de 26 px dentro de un área de `TAMANO_MIN_CASILLA` (48 px). Al
+/// tacharse hace un pequeño "pop", salvo con "reducir movimiento".
 class _Casilla extends StatelessWidget {
-  const _Casilla({
-    required this.marcado,
-    required this.nombre,
-    required this.onChanged,
-  });
+  const _Casilla({required this.marcado, required this.alerta});
 
   final bool marcado;
-  final String nombre;
-  final ValueChanged<bool>? onChanged;
+  final bool alerta;
 
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
     final sinMovimiento = MediaQuery.disableAnimationsOf(context);
     const lado = ValoresConfigurables.tamanoMinCasilla;
-    return Semantics(
-      container: true,
-      checked: marcado,
-      enabled: onChanged != null,
-      label: nombre,
-      excludeSemantics: true,
-      onTap: onChanged == null ? null : () => onChanged!(!marcado),
-      child: InkResponse(
-        onTap: onChanged == null ? null : () => onChanged!(!marcado),
-        radius: lado / 2,
-        child: SizedBox(
-          width: lado,
-          height: lado,
-          child: Center(
-            child: AnimatedContainer(
-              duration: sinMovimiento
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: marcado ? esquema.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: marcado ? esquema.primary : esquema.onSurfaceVariant,
-                  width: 2,
-                ),
-              ),
-              child: marcado
-                  ? TweenAnimationBuilder<double>(
-                      tween: Tween(begin: sinMovimiento ? 1 : .3, end: 1),
-                      duration: sinMovimiento
-                          ? Duration.zero
-                          : const Duration(milliseconds: 350),
-                      curve: const Cubic(.2, 1.5, .4, 1),
-                      builder: (_, escala, hijo) =>
-                          Transform.scale(scale: escala, child: hijo),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 20,
-                        color: esquema.onPrimary,
-                      ),
-                    )
-                  : null,
-            ),
+    final borde = marcado
+        ? esquema.primary
+        : alerta
+        ? esquema.error
+        : esquema.onSurfaceVariant;
+    return SizedBox(
+      width: lado,
+      height: lado,
+      child: Center(
+        child: AnimatedContainer(
+          duration: sinMovimiento
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: marcado ? esquema.primary : Colors.transparent,
+            shape: BoxShape.circle,
+            border: Border.all(color: borde, width: 2),
           ),
+          child: marcado
+              ? TweenAnimationBuilder<double>(
+                  tween: Tween(begin: sinMovimiento ? 1 : .3, end: 1),
+                  duration: sinMovimiento
+                      ? Duration.zero
+                      : const Duration(milliseconds: 350),
+                  curve: const Cubic(.2, 1.5, .4, 1),
+                  builder: (_, escala, hijo) =>
+                      Transform.scale(scale: escala, child: hijo),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 18,
+                    color: esquema.onPrimary,
+                  ),
+                )
+              : null,
         ),
       ),
     );

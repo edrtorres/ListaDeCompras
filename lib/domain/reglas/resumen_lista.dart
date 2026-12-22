@@ -1,5 +1,6 @@
 import '../entidades/item_lista.dart';
 import '../valores/dinero.dart';
+import '../textos/textos.dart';
 
 /// Lo que se muestra de una lista: progreso y total estimado (RN-13, RN-14).
 final class ResumenLista {
@@ -48,7 +49,6 @@ final class ResumenLista {
       vacia ? 0 : (marcados * 200 + totalProductos) ~/ (totalProductos * 2);
 
   /// Nota de RN-14, o null si todos tienen precio.
-  String? get notaSinPrecio => sinPrecio == 0
-      ? null
-      : 'sin precio: $sinPrecio ${sinPrecio == 1 ? 'producto' : 'productos'}';
+  String? get notaSinPrecio =>
+      sinPrecio == 0 ? null : Textos.actual.sinPrecio(sinPrecio);
 }

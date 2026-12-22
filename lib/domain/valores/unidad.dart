@@ -1,19 +1,29 @@
-/// Dimensión física de una unidad: solo se comparan precios de la misma (RN-35, RN-36).
-enum Dimension { peso, volumen, conteo }
+import '../constantes/valores_configurables.dart';
+import '../textos/textos.dart';
+
+/// Dimensión física de una unidad: solo se convierte dentro de la misma
+/// (RN-34, RN-35). Paquete es una dimensión propia: un paquete no vale lo
+/// mismo que una unidad.
+enum Dimension { peso, volumen, conteo, paquete }
 
 /// Unidades válidas de una cantidad (RN-22).
 enum Unidad {
-  unidad('unidad', 'unidades', Dimension.conteo),
-  lb('lb', 'lb', Dimension.peso),
-  kg('kg', 'kg', Dimension.peso),
-  litro('litro', 'litros', Dimension.volumen),
-  galon('galón', 'galones', Dimension.volumen),
-  paquete('paquete', 'paquetes', Dimension.conteo);
+  unidad(Dimension.conteo),
+  lb(Dimension.peso),
+  kg(Dimension.peso),
+  litro(Dimension.volumen),
+  galon(Dimension.volumen),
+  paquete(Dimension.paquete);
 
-  const Unidad(this.etiqueta, this.plural, this.dimension);
+  const Unidad(this.dimension);
 
-  /// Texto que ve el usuario.
-  final String etiqueta;
-  final String plural;
   final Dimension dimension;
+
+  /// Texto que ve el usuario, en el idioma de la app (RN-56).
+  String get etiqueta => Textos.actual.unidad(this);
+  String get plural => Textos.actual.unidadPlural(this);
+
+  /// RN-21: solo las unidades de peso y volumen admiten decimales.
+  bool get admiteDecimales =>
+      ValoresConfigurables.unidadesPesoVolumen.contains(this);
 }

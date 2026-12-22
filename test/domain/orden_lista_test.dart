@@ -25,7 +25,7 @@ void main() {
     );
 
     test(
-      'RN-26 · pendientes primero y marcados al final, cada uno por orden',
+      'RN-26 · los marcados se quedan en su lugar dentro de la categoría',
       () {
         final g = OrdenLista.agrupar([
           item(1, orden: 3, marcado: true),
@@ -33,10 +33,14 @@ void main() {
           item(3, orden: 1),
           item(4, orden: 2, marcado: true),
         ]).single;
-        expect(g.pendientes.map((i) => i.id), [3, 2]);
-        expect(g.marcados.map((i) => i.id), [4, 1]);
+        expect(g.items.map((i) => i.id), [3, 4, 1, 2]);
       },
     );
+
+    test('RN-26 · una categoría con todo tachado sigue apareciendo', () {
+      final g = OrdenLista.agrupar([item(1, marcado: true)]).single;
+      expect(g.items.map((i) => i.id), [1]);
+    });
 
     test('al desmarcar vuelve a su lugar porque conserva su orden', () {
       final g = OrdenLista.agrupar([
@@ -44,7 +48,7 @@ void main() {
         item(2, orden: 2), // estaba marcado y se desmarcó
         item(3, orden: 3),
       ]).single;
-      expect(g.pendientes.map((i) => i.id), [1, 2, 3]);
+      expect(g.items.map((i) => i.id), [1, 2, 3]);
     });
 
     test('un producto nuevo va al final: último + 1', () {
@@ -52,13 +56,13 @@ void main() {
       expect(OrdenLista.siguiente([item(1, orden: 4), item(2, orden: 9)]), 10);
     });
 
-    test('arrastrar reparte los mismos órdenes y solo cambia los movidos', () {
-      final grupo = [item(1, orden: 2), item(2, orden: 5), item(3, orden: 7)];
-      // El tercero pasa al principio.
-      expect(OrdenLista.reordenar(grupo, 2, 0), {3: 2, 1: 5, 2: 7});
-      // El primero pasa al medio.
-      expect(OrdenLista.reordenar(grupo, 0, 1), {2: 2, 1: 5});
-      expect(OrdenLista.reordenar(grupo, 1, 1), isEmpty);
+    test('RN-16 · para repetir: todos, por categoría y orden', () {
+      final todos = OrdenLista.paraRepetir([
+        item(1, categoria: Categoria.otros, orden: 1),
+        item(2, categoria: Categoria.carnes, orden: 2, marcado: true),
+        item(3, categoria: Categoria.carnes, orden: 1),
+      ]);
+      expect(todos.map((i) => i.id), [3, 2, 1]);
     });
   });
 }

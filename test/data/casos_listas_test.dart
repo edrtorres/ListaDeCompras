@@ -29,8 +29,10 @@ void main() {
   });
   tearDown(() => bd.close());
 
+  /// Crea una lista sin límites (Pro): las pruebas de límites de la versión
+  /// gratis pasan `esPro: false` a propósito.
   Future<int> nuevaLista([String nombre = 'Súper']) async =>
-      (await casos.crearLista(nombre, esPro: false) as Exito<int>).valor;
+      (await casos.crearLista(nombre, esPro: true) as Exito<int>).valor;
 
   /// Lo que se agrega: el nombre del producto del catálogo y el formulario.
   ({String nombre, Categoria categoria, FormularioProducto formulario}) form(
@@ -127,15 +129,17 @@ void main() {
       expect(await casos.crearLista('  ', esPro: false), isA<Fallo<int>>());
     });
 
-    test('la versión gratis permite 3 listas activas', () async {
-      for (var i = 0; i < 3; i++) {
-        await nuevaLista('Lista $i');
+    test('la versión gratis permite 2 listas activas', () async {
+      for (var i = 0; i < 2; i++) {
+        expect(
+          await casos.crearLista('Lista $i', esPro: false),
+          isA<Exito<int>>(),
+        );
       }
-      final cuarta = await casos.crearLista('Otra', esPro: false);
-      expect(cuarta, isA<Fallo<int>>());
+      final tercera = await casos.crearLista('Otra', esPro: false);
       expect(
-        (cuarta as Fallo).mensaje,
-        'La versión gratis permite 3 listas activas. '
+        (tercera as Fallo).mensaje,
+        'La versión gratis permite 2 listas activas. '
         'Termina o elimina una para crear otra',
       );
       expect(await casos.crearLista('Otra', esPro: true), isA<Exito<int>>());
@@ -144,9 +148,8 @@ void main() {
     test('RN-15 · las archivadas no cuentan para el límite', () async {
       final a = await nuevaLista('A');
       await nuevaLista('B');
-      await nuevaLista('C');
       await casos.terminarCompra(a, pasarPendientes: false, esPro: false);
-      expect(await casos.crearLista('D', esPro: false), isA<Exito<int>>());
+      expect(await casos.crearLista('C', esPro: false), isA<Exito<int>>());
     });
 
     test('RN-11 · se permiten nombres repetidos', () async {
@@ -221,17 +224,14 @@ void main() {
           lista,
           form('tomate', cantidad: '1.5', unidad: Unidad.lb),
         );
-        await agregar(
-          lista,
-          form('Tomate', cantidad: '3', unidad: Unidad.unidad),
-        );
+        await agregar(lista, form('Tomate', cantidad: '3', unidad: Unidad.kg));
 
         final todos = await items(lista);
         expect(todos, hasLength(3));
         expect(todos[0].cantidad, const Cantidad(3500));
         expect(todos[0].orden, 1);
         expect(todos[1].orden, 2);
-        expect(todos[2].unidad, Unidad.unidad);
+        expect(todos[2].unidad, Unidad.kg);
         expect(todos[2].orden, 3);
       },
     );
@@ -314,10 +314,7 @@ void main() {
       () async {
         final lista = await nuevaLista();
         await agregar(lista, form('Tomate', cantidad: '2', unidad: Unidad.lb));
-        await agregar(
-          lista,
-          form('Tomate', cantidad: '3', unidad: Unidad.unidad),
-        );
+        await agregar(lista, form('Tomate', cantidad: '3', unidad: Unidad.kg));
         final segunda = (await items(lista))[1].id;
         await casos.editarProducto(
           segunda,
@@ -331,7 +328,7 @@ void main() {
     );
   });
 
-  group('RN-26 y RN-28 · Marcar y reordenar', () {
+  group('RN-26 y RN-28 · Marcar', () {
     test('marcar no cambia precio, cantidad ni orden', () async {
       final lista = await nuevaLista();
       await agregar(lista, form('Leche', cantidad: '2'));
@@ -342,17 +339,6 @@ void main() {
       expect(despues.costoEstimado, antes.costoEstimado);
       expect(despues.cantidad, antes.cantidad);
       expect(despues.orden, antes.orden);
-    });
-
-    test('arrastrar guarda el orden nuevo', () async {
-      final lista = await nuevaLista();
-      for (final n in ['A', 'B', 'C']) {
-        await agregar(lista, form(n));
-      }
-      await casos.reordenar(await items(lista), 2, 0);
-      final porOrden = (await items(lista))
-        ..sort((a, b) => a.orden.compareTo(b.orden));
-      expect(porOrden.map((i) => i.nombre), ['C', 'A', 'B']);
     });
   });
 
@@ -486,7 +472,7 @@ void main() {
       final r = await casos.importarLista(
         l,
         combinarListaId: combinar,
-        esPro: false,
+        esPro: true,
       );
       expect(
         r,
@@ -502,11 +488,7 @@ void main() {
         final id = await importar(recibida(['Pan', 'Leche', 'Café']));
         final filas = await items(id);
         expect(filas.map((i) => i.nombre), ['Pan', 'Leche', 'Café']);
-        expect(filas.map((i) => i.orden).toSet(), hasLength(3));
-        await casos.reordenar(filas, 2, 0);
-        final porOrden = (await items(id))
-          ..sort((a, b) => a.orden.compareTo(b.orden));
-        expect(porOrden.map((i) => i.nombre), ['Café', 'Pan', 'Leche']);
+        expect(filas.map((i) => i.orden), [1, 2, 3]);
       },
     );
 
@@ -568,59 +550,55 @@ void main() {
 
     test('RN-12 · en el límite no se ofrece "nueva" y se rechaza', () async {
       await nuevaLista('A');
-      await nuevaLista('B');
       expect((await casos.opcionesImportar(esPro: false)).ofrecerNueva, isTrue);
-      await nuevaLista('C');
+      await nuevaLista('B');
       final opciones = await casos.opcionesImportar(esPro: false);
       expect(opciones.ofrecerNueva, isFalse);
-      expect(opciones.paraCombinar.map((l) => l.nombre), ['A', 'B', 'C']);
+      expect(opciones.paraCombinar.map((l) => l.nombre), ['A', 'B']);
       expect((await casos.opcionesImportar(esPro: true)).ofrecerNueva, isTrue);
       final nueva = await casos.importarLista(recibida(['Pan']), esPro: false);
       expect(
         (nueva as Fallo<ResultadoImportar>).mensaje,
         CasosListas.avisoLimiteImportar,
       );
-      expect(await repo.contarListasActivas(), 3);
+      expect(await repo.contarListasActivas(), 2);
     });
-  });
 
-  group('RN-25 · Aviso de unidad en la lista', () {
+    test('RN-77 · la versión gratis sí importa', () async {
+      final r = await casos.importarLista(recibida(['Pan']), esPro: false);
+      expect(r, isA<Exito<ResultadoImportar>>());
+    });
+
     test(
-      'precio por unidad y lista en litros: sin estimado y con aviso',
+      'RN-75 · en gratis no importa si los productos nuevos no caben',
       () async {
-        final lista = await nuevaLista();
-        await agregar(lista, form('Leche', unidad: Unidad.litro));
-        await precioEnTienda('Leche', 3000, 1000, Unidad.unidad, tienda: 'A');
-        await precioEnTienda('Leche', 3100, 1000, Unidad.unidad, tienda: 'B');
-        final leche = (await items(lista)).single;
-        expect(leche.costoEstimado, isNull);
+        final nombres = [for (var i = 0; i < 19; i++) 'P$i'];
+        await casos.importarLista(recibida(nombres), esPro: true);
+        // 19 en el catálogo: cabe 1 nuevo (los que ya existen no cuentan).
+        final cabe = await casos.importarLista(
+          recibida(['P0', 'Nuevo']),
+          esPro: false,
+        );
+        expect(cabe, isA<Exito<ResultadoImportar>>());
+        final listas = await repo.contarListasActivas();
+        final noCabe = await casos.importarLista(
+          recibida(['Otro']),
+          combinarListaId: (cabe as Exito<ResultadoImportar>).valor.listaId,
+          esPro: false,
+        );
         expect(
-          leche.avisoUnidad,
-          'hay precios por unidad, pero en la lista está en litros',
+          (noCabe as Fallo<ResultadoImportar>).mensaje,
+          CasosListas.avisoLimiteProductosImportar,
         );
-
-        // Al cambiar la unidad, el precio ya es compatible y el aviso se va.
-        final r = await casos.editarProducto(
-          leche.id,
-          form('Leche', unidad: Unidad.unidad).formulario,
-        );
-        expect(r, isA<Exito<void>>());
-        final cambiada = (await items(lista)).single;
-        expect(cambiada.costoEstimado, const Dinero(3000));
-        expect(cambiada.avisoUnidad, isNull);
+        // Todo o nada: no se creó ni el producto ni otra lista.
+        expect(await repo.productoPorNombreNormalizado('otro'), isNull);
+        expect(await repo.contarListasActivas(), listas);
       },
     );
-
-    test('una tienda inactiva no provoca el aviso', () async {
-      final lista = await nuevaLista();
-      await agregar(lista, form('Leche', unidad: Unidad.litro));
-      await precioEnTienda('Leche', 3000, 1000, Unidad.unidad, activa: false);
-      expect((await items(lista)).single.avisoUnidad, isNull);
-    });
   });
 
   group('RN-15 y RN-72 · terminar en el límite', () {
-    test('avisa que puede archivar así', () async {
+    test('avisa que puede terminar sin ellos', () async {
       for (var i = 0; i < 4; i++) {
         await casos.crearLista('L$i', esPro: true);
       }
@@ -641,6 +619,195 @@ void main() {
         esPro: false,
       );
       expect(asi, isA<Exito<int?>>());
+    });
+  });
+
+  group('RN-10 · Lista nueva sin preguntar el nombre', () {
+    test('se llama "Compra del <día> <mes>" de hoy', () async {
+      ahora = DateTime(2026, 12, 20, 9);
+      final r = await casos.crearListaNueva(esPro: false);
+      final lista = await repo.lista((r as Exito<int>).valor);
+      expect(lista!.nombre, 'Compra del 20 dic');
+    });
+
+    test('RN-12 · respeta el límite de la versión gratis', () async {
+      for (var i = 0; i < 3; i++) {
+        await casos.crearListaNueva(esPro: false);
+      }
+      final r = await casos.crearListaNueva(esPro: false);
+      expect((r as Fallo<int>).mensaje, CasosListas.avisoLimiteListas);
+    });
+  });
+
+  group('RN-16 · Repetir una compra', () {
+    Future<int> terminada() async {
+      final lista = await nuevaLista('Súper');
+      await agregar(lista, form('Leche', cantidad: '2', unidad: Unidad.litro));
+      await agregar(
+        lista,
+        form(
+          'Arroz',
+          cantidad: '5',
+          unidad: Unidad.lb,
+          categoria: Categoria.granosYDespensa,
+        ),
+      );
+      final filas = await items(lista);
+      await casos.marcar(filas.first.id, marcado: true);
+      await casos.terminarCompra(lista, pasarPendientes: false, esPro: false);
+      return lista;
+    }
+
+    test('crea una lista activa con lo mismo, sin tachar', () async {
+      final vieja = await terminada();
+      ahora = DateTime(2026, 12, 27, 9);
+      final r = await casos.repetirCompra(vieja, esPro: true);
+      final nueva = (r as Exito<int>).valor;
+      final lista = (await repo.lista(nueva))!;
+      expect(lista.archivada, isFalse);
+      expect(lista.nombre, 'Compra del 27 dic');
+      final filas = await items(nueva);
+      // Por categoría: Granos y despensa antes que Otros (RN-28).
+      expect(filas.map((i) => i.nombre), ['Arroz', 'Leche']);
+      expect(filas.map((i) => i.cantidad), [
+        const Cantidad(5000),
+        const Cantidad(2000),
+      ]);
+      expect(filas.map((i) => i.unidad), [Unidad.lb, Unidad.litro]);
+      expect(filas.every((i) => !i.marcado), isTrue);
+      // La compra terminada no cambia.
+      expect((await repo.lista(vieja))!.archivada, isTrue);
+      expect(await items(vieja), hasLength(2));
+    });
+
+    test('usa el nombre actual del catálogo y omite los borrados', () async {
+      final vieja = await terminada();
+      final leche = (await repo.productoPorNombreNormalizado('leche'))!;
+      await (bd.update(bd.productos)..where((p) => p.id.equals(leche.id)))
+          .write(const ProductosCompanion(nombre: Value('Leche entera')));
+      final arroz = (await repo.productoPorNombreNormalizado('arroz'))!;
+      await (bd.delete(bd.productos)..where((p) => p.id.equals(arroz.id))).go();
+      final nueva =
+          ((await casos.repetirCompra(vieja, esPro: true)) as Exito<int>).valor;
+      expect((await items(nueva)).map((i) => i.nombre), ['Leche entera']);
+    });
+
+    test('RN-76 · la versión gratis no repite', () async {
+      final vieja = await terminada();
+      final r = await casos.repetirCompra(vieja, esPro: false);
+      expect((r as Fallo<int>).mensaje, CasosListas.avisoRepetirPro);
+      expect(await repo.contarListasActivas(), 0);
+    });
+
+    test('una lista activa no se repite', () async {
+      final lista = await nuevaLista();
+      expect(await casos.repetirCompra(lista, esPro: false), isA<Fallo<int>>());
+    });
+  });
+
+  group('RN-29 · Agregado rápido', () {
+    test('tocar agrega 1 en la unidad por defecto; otra vez suma', () async {
+      final lista = await nuevaLista();
+      final id = await enCatalogo('Tomate', unidad: Unidad.lb);
+      expect(await casos.agregarRapido(lista, id), isA<Exito<void>>());
+      expect(await casos.agregarRapido(lista, id), isA<Exito<void>>());
+      final fila = (await items(lista)).single;
+      expect(fila.cantidad, const Cantidad(2000));
+      expect(fila.unidad, Unidad.lb);
+    });
+
+    test('− y + ajustan; bajar de 1 lo quita de la lista', () async {
+      final lista = await nuevaLista();
+      final id = await enCatalogo('Pan');
+      await casos.agregarRapido(lista, id);
+      final fila = (await items(lista)).single;
+      await casos.ajustarCantidad(fila.id, sube: true);
+      expect((await items(lista)).single.cantidad, const Cantidad(2000));
+      await casos.ajustarCantidad(fila.id, sube: false);
+      await casos.ajustarCantidad(fila.id, sube: false);
+      expect(await items(lista), isEmpty);
+    });
+
+    test('no agrega un producto que no está en el catálogo', () async {
+      final lista = await nuevaLista();
+      final r = await casos.agregarRapido(lista, 999);
+      expect((r as Fallo<void>).mensaje, CasosListas.avisoNoEnCatalogo);
+    });
+  });
+
+  group('RN-22 y RN-34 · Unidad de la presentación del producto', () {
+    test('se agrega en la unidad del producto y solo se ofrecen las '
+        'compatibles', () async {
+      final lista = await nuevaLista();
+      final id = await enCatalogo('Leche', unidad: Unidad.litro);
+      await precioEnTienda('Leche', 3000, 1000, Unidad.litro);
+      await casos.agregarRapido(lista, id);
+      final fila = (await items(lista)).single;
+      expect(fila.unidad, Unidad.litro);
+      expect(fila.costoEstimado, const Dinero(3000));
+      expect(CasosListas.unidadesPara(fila), [Unidad.litro, Unidad.galon]);
+    });
+
+    test('una unidad de otra dimensión se rechaza', () async {
+      final lista = await nuevaLista();
+      final id = await enCatalogo('Leche', unidad: Unidad.litro);
+      final r = await casos.agregarProducto(
+        lista,
+        id,
+        const FormularioProducto(cantidad: '1', unidad: Unidad.unidad),
+      );
+      final producto = (await repo.producto(id))!;
+      expect(
+        (r as Fallo<void>).mensaje,
+        CasosListas.avisoUnidadIncompatible(producto),
+      );
+      expect(await items(lista), isEmpty);
+    });
+
+    test('paquete no se mezcla con unidad', () async {
+      final lista = await nuevaLista();
+      await agregar(lista, form('Tortillas', unidad: Unidad.paquete));
+      expect(CasosListas.unidadesPara((await items(lista)).single), [
+        Unidad.paquete,
+      ]);
+    });
+  });
+
+  group('RN-25 · Tienda del estimado', () {
+    test('cada producto dice de qué tienda sale su precio', () async {
+      final lista = await nuevaLista();
+      await agregar(lista, form('Leche', unidad: Unidad.litro));
+      await precioEnTienda('Leche', 3200, 1000, Unidad.litro, tienda: 'Maxi');
+      await precioEnTienda(
+        'Leche',
+        3000,
+        1000,
+        Unidad.litro,
+        tienda: 'La Colonia',
+      );
+      final fila = (await items(lista)).single;
+      expect(fila.costoEstimado, const Dinero(3000));
+      expect(fila.tiendaEstimado, 'La Colonia');
+    });
+  });
+
+  group('RN-87 · Deshacer al quitar', () {
+    test('vuelve con su cantidad, unidad, orden y marcado', () async {
+      final lista = await nuevaLista();
+      await agregar(lista, form('Pan'));
+      await agregar(lista, form('Queso', cantidad: '2', unidad: Unidad.lb));
+      final queso = (await items(lista)).last;
+      await casos.marcar(queso.id, marcado: true);
+      final marcado = (await items(lista)).last;
+      await casos.quitarProducto(marcado.id);
+      expect(await items(lista), hasLength(1));
+      await casos.restaurarProducto(marcado);
+      final vuelto = (await items(lista)).last;
+      expect(vuelto.nombre, 'Queso');
+      expect(vuelto.cantidad, const Cantidad(2000));
+      expect(vuelto.unidad, Unidad.lb);
+      expect(vuelto.orden, marcado.orden);
+      expect(vuelto.marcado, isTrue);
     });
   });
 }

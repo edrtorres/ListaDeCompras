@@ -35,12 +35,14 @@
   <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
+  <div class="progreso-lectura" aria-hidden="true"></div>
   <header class="barra">
     <div class="contenedor">
       <a class="marca" href="./"><img src="icono.svg" alt="">Lista de compras</a>
       <nav aria-label="Principal">
         <a href="#funciones">Funciones</a>
         <a href="#como-funciona">Cómo funciona</a>
+        <a href="#a-tu-medida">A tu medida</a>
         <a href="#precios">Precios</a>
       </nav>
       <a class="boton lima pequeno" href="#descargar">Descargar app</a>
@@ -60,27 +62,27 @@
           </div>
           <p class="nota entrar d3">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-            Sin cuenta · Sin internet · Sin publicidad
+            Sin cuenta · Sin internet · Sin publicidad · Español e inglés
           </p>
         </div>
 
-        <div class="portada-visual" aria-hidden="true">
+        <div class="portada-visual" aria-hidden="true" data-inclinar>
           <div class="aros"><span></span><span></span><span></span></div>
           <div class="movil atras entrar d2">
             <div class="pantalla">
               <div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div>
-              <img src="capturas/mis_listas.webp" alt="" width="600" height="1228">
+              <img src="capturas/mis_listas.webp" alt="" width="600" height="1333">
             </div>
           </div>
           <div class="movil frente entrar d1">
             <div class="pantalla">
               <div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div>
-              <img src="capturas/lista.webp" alt="" width="600" height="1228">
+              <img src="capturas/lista.webp" alt="" width="600" height="1333">
             </div>
           </div>
           <div class="flotante f-leche entrar d3"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Leche</div>
           <div class="flotante f-precio entrar d3">L 22.00 / lb</div>
-          <div class="flotante f-queda entrar d3"><small>Te quedan</small><strong>L 964.00</strong></div>
+          <div class="flotante f-queda entrar d3"><small>Te quedan</small><strong data-contar="964">L 964.00</strong></div>
         </div>
       </div>
     </section>
@@ -116,19 +118,19 @@
         </div>
         <ol class="pasos">
           <li class="paso revelar">
-            <div class="movil chico"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/lista.webp" alt="Lista con productos por categoría y total estimado" width="600" height="1228" loading="lazy"></div></div>
+            <div class="movil chico"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/mis_listas.webp" alt="Mis listas con las pestañas Activas y Compradas" width="600" height="1333" loading="lazy"></div></div>
             <span class="numero">1</span>
             <h3>Anota lo que necesitas</h3>
-            <p>Agrega productos con su cantidad y la app los ordena por categoría.</p>
+            <p>Crea tu lista y agrega productos de tu catálogo; la app los ordena por categoría.</p>
           </li>
           <li class="paso revelar">
-            <div class="movil chico"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/comparar.webp" alt="Comparador: Mercado Central es la tienda más barata" width="600" height="1228" loading="lazy"></div></div>
+            <div class="movil chico"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/comparar.webp" alt="Comparador: Mercado Central es la tienda más barata" width="600" height="1333" loading="lazy"></div></div>
             <span class="numero">2</span>
             <h3>Mira dónde sale más barato</h3>
             <p>Con los precios de tus tiendas, la app te dice cuál conviene.</p>
           </li>
           <li class="paso revelar">
-            <div class="movil chico"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/compra.webp" alt="Lista con presupuesto: te quedan L 964.00, en el carrito L 536.00" width="600" height="1228" loading="lazy"></div></div>
+            <div class="movil chico"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/lista.webp" alt="Lista con presupuesto: te quedan L 964.00, 5 de 12 comprados" width="600" height="1333" loading="lazy"></div></div>
             <span class="numero">3</span>
             <h3>Compra con tu presupuesto</h3>
             <p>Tacha lo que echas al carrito y ve cuánto dinero te queda.</p>
@@ -148,7 +150,7 @@
         <article class="detalle revelar">
           <div class="detalle-visual">
             <div class="aros chicos"><span></span><span></span></div>
-            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/lista.webp" alt="Lista Súper de la semana: 5 de 12 en el carrito, 42 %, total estimado L 1,047.00" width="600" height="1228" loading="lazy"></div></div>
+            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/lista.webp" alt="Lista Súper de la semana: te quedan L 964.00, 5 de 12 comprados, productos por categoría con su tienda más barata" width="600" height="1333" loading="lazy"></div></div>
           </div>
           <div class="detalle-texto">
             <span class="etiqueta">Listas</span>
@@ -156,9 +158,10 @@
             <p>Frutas y verduras, lácteos, carnes, granos, limpieza… cada cosa en su lugar, igual que en los pasillos del súper.</p>
             <ul class="checks">
               <li>Cantidades en libras, kilos, litros, galones, unidades o paquetes</li>
-              <li>Total estimado y progreso de tu compra</li>
-              <li>Sugerencias de lo que compras seguido</li>
+              <li>Total estimado con la tienda más barata de cada producto</li>
+              <li>Pestañas de listas activas y compradas</li>
               <li>Al terminar, lo que faltó pasa a una lista nueva</li>
+              <li>Repite una compra con un toque (Pro)</li>
             </ul>
           </div>
         </article>
@@ -166,8 +169,8 @@
         <article class="detalle invertido revelar">
           <div class="detalle-visual">
             <div class="aros chicos"><span></span><span></span></div>
-            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/comparar.webp" alt="Dónde sale más barato: Mercado Central L 1,066.00 contra Súper Ahorro L 1,109.00" width="600" height="1228" loading="lazy"></div></div>
-            <div class="flotante f-ahorro"><small>Ahorras</small><strong>L 43.00</strong></div>
+            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/comparar.webp" alt="Dónde sale más barato: Mercado Central L 1,066.00 contra Súper Ahorro L 1,109.00" width="600" height="1333" loading="lazy"></div></div>
+            <div class="flotante f-ahorro"><small>Ahorras</small><strong data-contar="43">L 43.00</strong></div>
           </div>
           <div class="detalle-texto">
             <span class="etiqueta">Comparador</span>
@@ -184,7 +187,8 @@
         <article class="detalle revelar">
           <div class="detalle-visual">
             <div class="aros chicos"><span></span><span></span></div>
-            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/compra.webp" alt="Lista con presupuesto L 1,500.00: te quedan L 964.00" width="600" height="1228" loading="lazy"></div></div>
+            <div class="flotante f-sobran"><small>Si compras todo, sobran</small><strong data-contar="453">L 453.00</strong></div>
+            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/lista.webp" alt="Lista con presupuesto: te quedan L 964.00 y sobran L 453.00 si compras todo" width="600" height="1333" loading="lazy"></div></div>
           </div>
           <div class="detalle-texto">
             <span class="etiqueta">Presupuesto</span>
@@ -192,7 +196,7 @@
             <p>Escribe cuánto dinero llevas y, mientras tachas lo que echas al carrito, ve cuánto te queda. Te avisa antes de pasarte, pero nunca te bloquea.</p>
             <ul class="checks">
               <li>Casillas grandes, fáciles de tocar con una mano</li>
-              <li>Te dice si al comprar todo te pasas</li>
+              <li>Te dice si al comprar todo te sobra o te pasas</li>
               <li>Deshacer si tachaste por error</li>
               <li>La pantalla no se apaga mientras compras</li>
             </ul>
@@ -202,19 +206,55 @@
         <article class="detalle invertido revelar">
           <div class="detalle-visual doble">
             <div class="aros chicos"><span></span><span></span></div>
-            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/catalogo.webp" alt="Catálogo de productos con buscador y categorías" width="600" height="1228" loading="lazy"></div></div>
-            <div class="movil desplazado"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/precios.webp" alt="Precios del arroz por tienda: L 22.00 y L 24.00 la libra" width="600" height="1228" loading="lazy"></div></div>
+            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/catalogo.webp" alt="Catálogo de productos con buscador y categorías" width="600" height="1333" loading="lazy"></div></div>
+            <div class="movil desplazado"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/precios.webp" alt="Precios del arroz por tienda: L 22.00 y L 24.00 la libra" width="600" height="1333" loading="lazy"></div></div>
           </div>
           <div class="detalle-texto">
             <span class="etiqueta">Catálogo</span>
             <h3>Tus precios, tienda por tienda</h3>
-            <p>Guarda el precio de cada producto en cada tienda, con su presentación. La app calcula el precio por unidad y te marca el más barato.</p>
+            <p>Pon la presentación una sola vez al crear el producto (por ejemplo, Huevos · 30 unidades) y luego solo escribe el precio de cada tienda. La app calcula el precio por unidad y te marca el más barato.</p>
             <ul class="checks">
               <li>Buscador y filtros por categoría</li>
-              <li>El precio anterior se guarda en el historial (Pro)</li>
+              <li>Compara libras con kilos y litros con galones</li>
+              <li>Te avisa cuando un precio ya está viejo</li>
             </ul>
           </div>
         </article>
+      </div>
+    </section>
+
+    <!-- ========== A tu medida ========== -->
+    <section class="seccion" id="a-tu-medida">
+      <div class="contenedor">
+        <div class="encabezado revelar">
+          <p class="antetitulo">A tu medida</p>
+          <h2>Como a ti te gusta</h2>
+          <p>Clara u oscura, en español o en inglés, y con ayuda a un toque.</p>
+        </div>
+        <div class="medida">
+          <article class="medida-tarjeta revelar" data-alternar>
+            <div class="movil cambiante"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><div class="capas"><img class="capa-a" src="capturas/lista.webp" alt="Lista en modo claro" width="600" height="1333" loading="lazy"><img class="capa-b" src="capturas/lista_oscuro.webp" alt="La misma lista en modo oscuro" width="600" height="1333" loading="lazy"></div></div></div>
+            <h3>Modo claro y oscuro</h3>
+            <p>Sigue el modo de tu teléfono, o elígelo en Ajustes.</p>
+            <div class="interruptor" role="group" aria-label="Ver la app en modo claro u oscuro">
+              <button type="button" aria-pressed="true">Claro</button><button type="button" aria-pressed="false">Oscuro</button><span class="perilla" aria-hidden="true"></span>
+            </div>
+          </article>
+          <article class="medida-tarjeta revelar" data-alternar>
+            <div class="movil cambiante"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><div class="capas"><img class="capa-a" src="capturas/mis_listas.webp" alt="Mis listas en español" width="600" height="1333" loading="lazy"><img class="capa-b" src="capturas/mis_listas_en.webp" alt="My lists, la app en inglés" width="600" height="1333" loading="lazy"></div></div></div>
+            <h3>Español e inglés</h3>
+            <p>Se abre en el idioma de tu teléfono y lo cambias cuando quieras.</p>
+            <div class="interruptor" role="group" aria-label="Ver la app en español o en inglés">
+              <button type="button" aria-pressed="true">Español</button><button type="button" aria-pressed="false">English</button><span class="perilla" aria-hidden="true"></span>
+            </div>
+          </article>
+          <article class="medida-tarjeta revelar">
+            <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/ayuda.webp" alt="Hoja de ayuda: Compra sin pasarte, en 5 pasos" width="600" height="1333" loading="lazy"></div></div>
+            <h3>Ayuda con el “?”</h3>
+            <p>Mira en 5 pasos qué puedes hacer, o deja que la ayuda guiada te lleve de la mano.</p>
+            <span class="pregunta-pulso" aria-hidden="true">?</span>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -223,8 +263,8 @@
       <div class="contenedor bloques">
         <article class="bloque verde revelar">
           <span class="icono-circulo claro"><svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></span>
-          <h3>Comparte tu lista por WhatsApp</h3>
-          <p>Envía tu lista como archivo. Quien la recibe la abre con un toque y obtiene su propia copia, lista para ir de compras.</p>
+          <h3>Comparte tu lista por WhatsApp <span class="pro-chip">PRO</span></h3>
+          <p>Envía tu lista como archivo. Quien la recibe la abre con un toque, aunque use la versión gratis, y obtiene su propia copia.</p>
           <div class="archivo"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/></svg>Súper de la semana.json</div>
         </article>
         <article class="bloque revelar">
@@ -257,11 +297,12 @@
             <p class="monto">L 0</p>
             <p class="desc">Todo lo esencial para tu compra semanal.</p>
             <ul class="checks">
-              <li>Hasta 3 listas activas</li>
+              <li>Hasta 2 listas activas</li>
+              <li>Hasta 20 productos en el catálogo</li>
               <li>Hasta 2 tiendas</li>
               <li>Comparador “en un solo lugar”</li>
               <li>Presupuesto por lista</li>
-              <li>Compartir por WhatsApp</li>
+              <li>Abrir listas que te comparten</li>
             </ul>
             <a class="boton contorno ancho" href="#descargar">Descargar gratis</a>
           </article>
@@ -271,9 +312,10 @@
             <p class="monto">Un solo pago</p>
             <p class="desc">Para quien compra en varias tiendas.</p>
             <ul class="checks">
-              <li>Listas y tiendas sin límite</li>
+              <li>Listas, productos y tiendas sin límite</li>
               <li>Reparto de la compra entre tiendas</li>
-              <li>Historial de precios</li>
+              <li>Repetir una compra terminada</li>
+              <li>Compartir listas por WhatsApp</li>
               <li>Si dejas Pro, no se borra nada</li>
             </ul>
             <a class="boton lima ancho" href="#descargar">Obtener Pro</a>
@@ -304,7 +346,7 @@
           </details>
           <details>
             <summary>¿Cómo comparto una lista con mi familia?</summary>
-            <p>Desde la lista, toca “Compartir lista” y elige WhatsApp. Se envía un archivo; quien lo recibe lo abre con la app y obtiene su propia copia. Los cambios no se sincronizan: cada quien tiene la suya.</p>
+            <p>Con Pro, desde la lista toca “Compartir lista” y elige WhatsApp. Se envía un archivo; quien lo recibe lo abre con la app (también en la versión gratis) y obtiene su propia copia. Los cambios no se sincronizan: cada quien tiene la suya.</p>
           </details>
           <details>
             <summary>¿Cómo sabe la app dónde sale más barato?</summary>
@@ -313,6 +355,14 @@
           <details>
             <summary>¿Puedo usar otra moneda que no sea lempiras?</summary>
             <p>Sí. En Ajustes escribe el símbolo de tu moneda (por ejemplo, $ o Q). Solo cambia el símbolo; la app no convierte montos.</p>
+          </details>
+          <details>
+            <summary>¿La app está en inglés?</summary>
+            <p>Sí. Se abre en español si tu teléfono está en español, y en inglés en cualquier otro idioma. Puedes cambiarlo cuando quieras en Ajustes → Idioma.</p>
+          </details>
+          <details>
+            <summary>¿Tiene modo oscuro?</summary>
+            <p>Sí. Por defecto sigue el modo de tu teléfono. En Ajustes → Apariencia puedes dejarla siempre clara u oscura.</p>
           </details>
           <details>
             <summary>¿Qué pasa si dejo de tener Pro?</summary>
@@ -335,7 +385,7 @@
           </span>
         </div>
         <div class="descarga-movil" aria-hidden="true">
-          <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/mis_listas.webp" alt="" width="600" height="1228" loading="lazy"></div></div>
+          <div class="movil"><div class="pantalla"><div class="estado"><span>9:41</span><i class="isla"></i><span class="senales"><b></b><b></b><b></b></span></div><img src="capturas/mis_listas.webp" alt="" width="600" height="1333" loading="lazy"></div></div>
         </div>
       </div>
     </section>
@@ -351,6 +401,7 @@
         <h4>App</h4>
         <a href="#funciones">Funciones</a>
         <a href="#como-funciona">Cómo funciona</a>
+        <a href="#a-tu-medida">A tu medida</a>
         <a href="#precios">Precios</a>
       </div>
       <div>
@@ -365,22 +416,6 @@
     <div class="contenedor pie-final">© 2026 Edwin Torres · Hecho en Honduras</div>
   </footer>
 
-  <script>
-    // Muestra cada bloque con una animación suave cuando entra en pantalla.
-    const elementos = document.querySelectorAll(".revelar");
-    if (!("IntersectionObserver" in window)) {
-      elementos.forEach((e) => e.classList.add("visible"));
-    } else {
-      const observador = new IntersectionObserver((entradas) => {
-        entradas.forEach((entrada) => {
-          if (entrada.isIntersecting) {
-            entrada.target.classList.add("visible");
-            observador.unobserve(entrada.target);
-          }
-        });
-      }, { threshold: 0.12 });
-      elementos.forEach((e) => observador.observe(e));
-    }
-  </script>
+  <script src="animaciones.js" defer></script>
 </body>
 </html>

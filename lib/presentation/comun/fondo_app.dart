@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../tema/tema_app.dart';
 
-/// Fondo de todas las pantallas: degradado menta con anillos suaves.
-/// También pone oscuros los íconos de las barras de Android.
+/// Fondo de todas las pantallas: degradado verde salvia con anillos suaves.
+/// También pone claros los íconos de las barras de Android.
 class FondoApp extends StatelessWidget {
   const FondoApp({super.key, required this.child});
 
@@ -30,6 +30,15 @@ class FondoApp extends StatelessWidget {
               ),
             ),
             Positioned.fill(child: child),
+            // Franja sólida detrás de los botones o la barra de gestos de
+            // Android: el contenido nunca se ve pasar por debajo de ellos.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: MediaQuery.viewPaddingOf(context).bottom,
+              child: IgnorePointer(child: ColoredBox(color: colores.fondoBase)),
+            ),
           ],
         ),
       ),

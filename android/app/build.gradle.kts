@@ -1,8 +1,24 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Etapa 9: la llave de subida a Google Play. Sus datos van en
+// android/key.properties (no se sube a GitHub, ver .gitignore):
+//   storePassword=...
+//   keyPassword=...
+//   keyAlias=subida
+//   storeFile=C:/ruta/a/subida.jks
+// Sin ese archivo, el release se firma con la llave de depuración, que sirve
+// para probar en el teléfono pero Google Play la rechaza.
+val propiedadesLlave = Properties().apply {
+    val archivo = rootProject.file("key.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+val hayLlaveDeSubida = propiedadesLlave.getProperty("storeFile") != null
 
 android {
     namespace = "hn.quasar504.listadecompras"
@@ -25,10 +41,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hayLlaveDeSubida) {
+            create("subida") {
+                storeFile = file(propiedadesLlave.getProperty("storeFile"))
+                storePassword = propiedadesLlave.getProperty("storePassword")
+                keyAlias = propiedadesLlave.getProperty("keyAlias")
+                keyPassword = propiedadesLlave.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO(etapa 9): firmar con la llave de subida propia para el App Bundle.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(
+                if (hayLlaveDeSubida) "subida" else "debug",
+            )
         }
     }
 }

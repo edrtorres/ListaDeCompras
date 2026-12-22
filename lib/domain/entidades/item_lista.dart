@@ -1,4 +1,3 @@
-import '../reglas/aviso_unidad.dart';
 import '../valores/cantidad.dart';
 import '../valores/categoria.dart';
 import '../valores/dinero.dart';
@@ -18,7 +17,8 @@ final class ItemLista {
     required this.marcado,
     required this.agregadoEn,
     this.costoEstimado,
-    this.unidadesConPrecio = const {},
+    this.tiendaEstimado,
+    this.unidadProducto,
   });
 
   final int id;
@@ -31,7 +31,7 @@ final class ItemLista {
   final Unidad unidad;
   final Categoria categoria;
 
-  /// RN-28: se asigna al agregar (último + 1) y cambia solo al arrastrar.
+  /// RN-28: se asigna al agregar (último + 1); no se reordena a mano.
   final int orden;
   final bool marcado;
   final DateTime agregadoEn;
@@ -39,11 +39,10 @@ final class ItemLista {
   /// RN-25: costo de la cantidad de la lista al menor precio compatible.
   final Dinero? costoEstimado;
 
-  /// RN-25: unidades de los precios vigentes en tiendas activas, para avisar
-  /// cuando ninguno es compatible con la unidad de la lista.
-  final Set<Unidad> unidadesConPrecio;
+  /// RN-25: tienda de donde sale [costoEstimado].
+  final String? tiendaEstimado;
 
-  /// RN-25: "hay precios por unidad, pero en la lista está en litros", o
-  /// null si no hace falta avisar.
-  String? get avisoUnidad => AvisoUnidad.texto(unidad, unidadesConPrecio);
+  /// RN-22 y RN-34: unidad de la presentación del producto en el catálogo
+  /// (nula si se borró). En la lista solo se ofrecen unidades compatibles.
+  final Unidad? unidadProducto;
 }

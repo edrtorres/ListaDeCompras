@@ -28,6 +28,14 @@ void main() {
   });
 
   group('RN-10 · Nombre de lista', () {
+    test('por defecto: "Compra del <día> <mes abreviado>"', () {
+      expect(
+        Nombre.porDefectoLista(DateTime(2026, 12, 20)),
+        'Compra del 20 dic',
+      );
+      expect(Nombre.porDefectoLista(DateTime(2027, 1, 3)), 'Compra del 3 ene');
+    });
+
     test('se guarda sin espacios al inicio ni al final', () {
       final r = Nombre.validarLista('  Súper de la semana ');
       expect((r as Exito<String>).valor, 'Súper de la semana');

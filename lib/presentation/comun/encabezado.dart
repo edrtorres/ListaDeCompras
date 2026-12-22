@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../tema/tema_app.dart';
 import 'entrada_animada.dart';
 
 /// Encabezado de una sección: texto pequeño arriba y título grande.
@@ -12,6 +13,7 @@ class Encabezado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final colores = context.coloresApp;
     return EntradaAnimada(
       tipo: TipoEntrada.bajar,
       child: Column(
@@ -22,13 +24,18 @@ class Encabezado extends StatelessWidget {
               subtitulo!,
               style: TextStyle(
                 fontSize: 14,
-                color: tema.colorScheme.onSurfaceVariant,
+                color: colores.textoSuaveSobreFondo,
               ),
             ),
           const SizedBox(height: 4),
           Semantics(
             header: true,
-            child: Text(titulo, style: tema.textTheme.headlineMedium),
+            child: Text(
+              titulo,
+              style: tema.textTheme.headlineMedium?.copyWith(
+                color: colores.textoSobreFondo,
+              ),
+            ),
           ),
         ],
       ),

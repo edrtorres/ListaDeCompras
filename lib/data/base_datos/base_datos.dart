@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../domain/valores/categoria.dart';
 import '../../domain/valores/unidad.dart';
+import 'presentacion.dart';
 import 'tablas.dart';
 
 part 'base_datos.g.dart';
@@ -24,7 +25,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos([QueryExecutor? ejecutor]) : super(ejecutor ?? _abrir());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -42,6 +43,11 @@ class BaseDatos extends _$BaseDatos {
       if (from < 5) {
         // RN-81 y RN-82: ya no hay precio pagado; se quita su campo.
         await migrator.alterTable(TableMigration(itemsLista));
+      }
+      if (from < 6) {
+        // RN-34: la presentación pasa a ser parte del producto.
+        await migrator.addColumn(productos, productos.presentacionMilesimas);
+        await normalizarPresentaciones(this);
       }
     },
     beforeOpen: (detalles) async {

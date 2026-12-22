@@ -69,9 +69,11 @@ Convenciones:
 - **La pantalla no decide nada** (RN-03, RN-70). Validaciones, cálculos, límites y lo que está bloqueado en la versión gratis viven en `domain`.
 - **Dinero en centavos (`int`)** y **cantidades en milésimas (`int`)**. Nunca `double` para dinero ni cantidades. Para convertir texto usa `textoAEnteroEscalado` (no `double.parse`). Para los cálculos de RN-55 (precio × cantidad ÷ presentación, con factores kg/lb y galón/litro) usa aritmética exacta con `Fraccion` (`lib/domain/comun/fraccion.dart`, BigInt; no hace falta el paquete `decimal`) y redondea **una sola vez**, al final, al centavo, mitad hacia arriba.
 - **Todo límite o umbral es una constante de `ValoresConfigurables`** con el mismo nombre que en la tabla de RN-05. No inventes constantes que no estén en la tabla.
+- Revisión de arquitectura (2026-12-21): el dominio no importa Flutter ni paquetes; las pantallas no importan `data`; los cálculos (por ejemplo, `CuentasCompraReglas.sobranSiCompraTodo` y `avanceGasto`, `Unidad.admiteDecimales`) viven en el dominio. Las pantallas grandes se reparten en archivos `part` por responsabilidad (`pantalla_lista_resumen.dart`, `pantalla_lista_terminar.dart`, `inicio/barra_inferior.dart`). Las licencias OFL de las fuentes van dentro de la app y se registran en `LicenseRegistry` (`main.dart`).
 - Un caso de uso que escribe varias cosas usa `_atomico`: si algo falla dentro, lanza `_Cancelar` y la transacción se deshace completa (nada queda a medias, ni siquiera un producto nuevo en el catálogo).
 - Los errores esperados se devuelven como `Resultado` (`Exito` o `Fallo` con un mensaje en español listo para mostrar), no como excepciones.
 - Nombres de clases, archivos y variables en **español** (como el código actual).
+- **Textos en dos idiomas (RN-56)**: ningún texto visible se escribe suelto en un widget ni en el dominio. Los de las pantallas van en `presentation/textos/textos_app.dart` (`context.t.nombre`, español e inglés juntos); los del dominio y de `data` (mensajes de error, unidades, categorías, guía, Pro) en `domain/textos/textos.dart` (`Textos.actual`, que `app.dart` fija con el idioma). Al agregar un texto, escribe las dos versiones. Las pruebas corren en español (`idiomaTelefonoProvider` y `_appEnEspanol` en `test/ayudas/app_prueba.dart`).
 - Estado y dependencias con **Riverpod** (`flutter_riverpod` 3). Base de datos con **Drift** (`drift`, `drift_flutter`). Los enums del dominio se guardan con `textEnum`.
 - Formato de montos siempre con `Dinero.formatear(moneda)` (RN-53): `L 1,250.00`. Un monto negativo se muestra sin signo, y el texto de la pantalla dice el sentido ("Te pasaste por L 150.00").
 - Cada regla nueva lleva pruebas unitarias en `test/domain` con el código RN en el nombre del grupo o de la prueba.
@@ -81,7 +83,7 @@ Convenciones:
 ## 5. Reglas de negocio
 
 - Publicadas: https://claude.ai/artifact/T4pFykv2w8ca69ipSNxLTQ
-- **Copia completa en `docs/reglas-de-negocio.md`** (revisión del 2026-12-20). **El documento publicado todavía no tiene los cambios del 2026-12-20** (archivo, moneda escrita, aviso de unidad, productos solo desde el catálogo, compra en la lista): Edwin debe actualizarlo. Si no puedes abrir el enlace, usa la copia. Si Edwin cambia una regla, actualiza los dos (o pídele que actualice el publicado).
+- **Copia completa en `docs/reglas-de-negocio.md`** (revisión del 2026-12-20). **El documento publicado todavía no tiene los cambios del 2026-12-20** (archivo, moneda escrita, aviso de unidad, productos solo desde el catálogo, compra en la lista, flujo de Listas simplificado, RN-16 Repetir, RN-17 guía, presentación en el producto, RN-56 idioma y RN-57 apariencia): Edwin debe actualizarlo. Si no puedes abrir el enlace, usa la copia. Si Edwin cambia una regla, actualiza los dos (o pídele que actualice el publicado).
 
 Resumen de lo clave:
 
@@ -92,8 +94,10 @@ Resumen de lo clave:
 - **RN-40 a RN-47 · Comparador**: solo gana una tienda que tenga precio para todos los productos; repartir la compra entre hasta 3 tiendas se recomienda solo si ahorra más de L 40.00; el algoritmo de RN-44 es determinista, con reglas de desempate.
 - **RN-50 a RN-55 · Moneda y cálculo**: **un solo símbolo de moneda para toda la app, que el usuario escribe en Ajustes (1 a 4 caracteres, sin espacios ni números; "L" por defecto). Solo cambia el símbolo: no hay tasas de cambio ni conversiones, y siempre 2 decimales.** Los cálculos usan aritmética decimal exacta y se redondean una sola vez.
 - **RN-60 a RN-67 · Compartir por archivo**: JSON versionado sin comprimir, un solo archivo; máximo 150 productos y 100 KB; no lleva montos ni moneda; validar todo al recibir ("Este archivo no es una lista válida"); los precios de tienda no se comparten y la lista importada usa el catálogo local.
-- **RN-25 y RN-42 · Aviso de unidad**: si un producto no tiene precio compatible pero sí precios en otra dimensión, la lista y el comparador dicen "Leche: hay precios por unidad, pero en la lista está en litros" con un botón "Cambiar unidad". Nunca se convierte entre dimensiones.
-- **RN-70 a RN-74 · Gratis y Pro**: gratis permite 3 listas, 2 tiendas y el comparador "en un solo lugar"; Pro desbloquea el reparto, el historial y quita los límites; al bajar de Pro no se borra nada.
+- **RN-22, RN-34 y RN-38 · Presentación en el producto** (Edwin, 2026-12-21): la presentación (cantidad + unidad, "Huevos · 30 unidad") se pone al crear o editar el producto en el catálogo; un precio de tienda es **solo el monto** por esa presentación (la hoja del precio pide tienda y precio). En la lista solo se ofrecen unidades de la misma dimensión (lb/kg, litro/galón, unidad, paquete; paquete es dimensión propia). Al cambiar la presentación, los precios de la misma dimensión se recalculan y los de otra pasan al historial, con confirmación. Ya no existe el aviso de unidad. La base de datos v6 migra los datos (`data/base_datos/presentacion.dart`).
+- **RN-70 a RN-77 · Gratis y Pro** (Edwin, 2026-12-21): gratis permite 2 listas, 20 productos en el catálogo, 2 tiendas y el comparador "en un solo lugar"; importar sí. Pro quita los límites y desbloquea repetir (RN-76), compartir (RN-77) y el reparto con sus ajustes (RN-73). Las opciones de Pro se ven con la etiqueta "PRO" (`EtiquetaPro`, `TextoConPro`) y al tocarlas o llegar a un límite se abre `mostrarHojaPro` (`comun/pro.dart`) con "Pasarme a Pro" y "Ahora no"; los títulos viven en `EstadoPro`. Al bajar de Pro no se borra nada. **El historial de precios se guarda pero no tiene pantalla**: no prometerlo en la app ni en la ficha hasta hacerla.
+- **RN-56 · Idioma** (Edwin, 2026-12-21): español o inglés. Sin elección, el del teléfono: español si el teléfono está en español, inglés en cualquier otro idioma. En Ajustes, "Idioma" (Español / English) se guarda en la clave `idioma` y manda sobre el del teléfono. No se traducen los nombres que escribe el usuario ni cambia el formato del dinero. El nombre del ícono sale de `res/values/strings.xml` ("Shopping List") y `values-es` ("Lista de compras").
+- **RN-57 · Apariencia** (Edwin, 2026-12-21): modo claro y oscuro. Por defecto sigue el modo del teléfono (`ThemeMode.system`, cambia en vivo); en Ajustes, "Apariencia" (Automático / Claro / Oscuro) se guarda en la clave `apariencia`. `TemaApp.oscuro` y `ColoresApp.oscuro` salen de la misma construcción que el claro (`_Paleta` en `tema_app.dart`): fondo verde bosque (`Colores.bosque*`), tarjetas de cristal verde oscuro, hojas `hojaOscura`, texto `textoClaro`/`textoGrisClaro`, verde `verdeClaro` (ícono oscuro encima) y la misma lima. **Todo color nuevo necesita su versión oscura** y pasar 4.5:1 (prueba en `tema_test.dart`). El splash es siempre oscuro.
 - **RN-80 a RN-88 · Presupuesto y compra**: presupuesto opcional por lista, ingresado como el dinero que lleva el comprador e independiente de los precios; **la compra se hace tachando en la misma lista** (no hay pantalla de modo compra); avisa antes de pasarse pero nunca bloquea; **no hay precio pagado** (las cuentas usan el estimado de RN-25); deshacer durante 5 s; la pantalla no se apaga con una lista activa abierta.
 
 ## 6. Diseño
@@ -101,10 +105,21 @@ Resumen de lo clave:
 - Publicado: https://claude.ai/artifact/GLVDfgnq2nEwwpDTphUW8L
 - **Copias en `docs/diseno/*.dc.html`** (HTML de cada pantalla; se pueden abrir y leer como texto). Pantallas: 0 Splash, 1 Mis listas (`Main`), 2 Lista abierta, 3 Agregar producto, 4 Catálogo, 5 Precios por tienda (`Producto`), 6 Dónde sale más barato (`Comparar`), 7 Moneda (`Monedas`), 8 Modo compra con presupuesto (`Compra`), 9 Acerca de y créditos, más el ícono adaptativo y el de Google Play (512 × 512).
 - **Paleta (decisión de Edwin, 2026-12-19, con una imagen de referencia):**
+  - **Fondo verde salvia perla** (Edwin, 2026-12-21: probó el verde bosque oscuro y pidió volver a este): degradado `Colores.salviaArriba/Medio/Abajo`, anillos `Colores.anilloSalvia`. Lo que va directo sobre el fondo usa `coloresApp.textoSobreFondo` (verde muy oscuro) y `textoSuaveSobreFondo` (gris verdoso). Las acciones principales son **botones flotantes lima solo con "+"** (`BotonMas`), sin texto: Listas, Catálogo, Agregar producto y Agregar precio. Texto o íconos sueltos sobre el fondo nunca en lima (no se leen): verde intenso. Íconos oscuros en las barras de Android, sin la capa oscura detrás de los 3 botones (`systemNavigationBarContrastEnforced: false`). **La app cubre toda la pantalla** (Edwin, 2026-12-21): pantalla completa sin la barra de estado ni los botones de Android (`SystemUiMode.immersiveSticky` en `main.dart`; aparecen un momento al deslizar desde el borde) y también la zona de la cámara (`windowLayoutInDisplayCutoutMode` = `shortEdges` en `values-v28` y `values-v31/styles.xml`). **Probar siempre con navegación de 3 botones** (el teléfono de Edwin la usa): nada se ve detrás de los botones de Android (`FondoApp` tapa esa franja) y el final de cada lista usa `espacioFinal`.
+  - **Menú inferior flotante** (`_BarraInferior`): cápsula de cristal blanco al 92 % (Edwin, 2026-12-21: volver al color de antes) separada del borde; la pestaña elegida lleva una píldora verde suave (primary al 12 %, sin lima; Edwin, 2026-12-21) que se desliza con efecto resorte, con ícono y texto en verde intenso; alto 58, justo encima de los botones de Android, el ícono se levanta, crece y se rellena, y vibra suave. Sin animaciones con "reducir movimiento".
+  - **Formularios y confirmaciones en hojas inferiores verde menta, nunca diálogos ni blancos** (Edwin, 2026-12-21): `mostrarHoja` y `HojaFormulario` en `comun/dialogos.dart` (`confirmar`, `elegirOpcion`, `pedirTexto`, producto, precio, tiendas e importar los usan). El color sale del tema: `Colores.hoja` (hojas, diálogos y menús), `tarjetaArriba` (campos y chips) y `tarjetaAbajo` (cajas dentro de las hojas). Los botones de texto usan `Colores.verdeTexto` para pasar 4.5:1 sobre la menta.
+  - **Ningún botón lleva texto** (Edwin, 2026-12-21: "estoy cansado de decirte que en los botones evites texto"): en hojas, formularios, confirmaciones, la guía, Pro y la lista se usa `BotonIcono` (`comun/boton_icono.dart`: ✕ cancelar, ✓ guardar, bote de basura para borrar, lima para "Dónde comprar") con el nombre en el tooltip; "Deshacer" es un ícono ↶. Excepción: el menú del "+" de Mis listas (Nueva lista / Importar lista) lleva etiqueta porque es un menú. En la burbuja de la guía los botones no tienen tooltip (está fuera del Navigator); en las pruebas se buscan con `botonGuia`.
+- **Todos los botones flotantes solo con ícono** (`BotonMas` y `BotonFlotante`): Listo (✓ con insignia del número), Terminar compra (✓✓) y Repetir (↻ con insignia PRO). El nombre va en el tooltip para TalkBack; en las pruebas se buscan con `find.byTooltip`.
   - **Splash 3D: se queda oscuro** como en el diseño publicado (`TemaApp.splash`, íconos claros en la barra de estado).
-  - **Todas las pantallas después del splash usan una paleta clara** (`TemaApp.claro`): fondo menta casi blanco con anillos suaves; **tarjetas blancas con sombra suave** (`Tarjeta`, ya no cristal oscuro); texto principal verde muy oscuro (`#0F3B24`) y secundario gris verdoso (`#52705F`); **verde intenso** (`#1E8048`, `colorScheme.primary`) para el ícono y los botones principales (texto blanco); **verde lima** (`#A6E640`, `colorScheme.secondary` y `coloresApp.progreso`) para las etiquetas de precio y las barras de progreso. Íconos oscuros en la barra de estado.
+  - **Todas las pantallas después del splash usan una paleta clara** (`TemaApp.claro`): fondo menta casi blanco con anillos suaves; **tarjetas de cristal verde menta con efecto 3D** (decisión del 2026-12-21; nunca blancas); texto principal verde muy oscuro (`#0F3B24`) y secundario gris verdoso (`#52705F`); **verde intenso** (`#1E8048`, `colorScheme.primary`) para el ícono y los botones principales (texto blanco); **verde lima** (`#A6E640`, `colorScheme.secondary` y `coloresApp.progreso`) para las etiquetas de precio y las barras de progreso. Íconos oscuros en la barra de estado.
   - El diseño publicado y las copias de `docs/diseno` son oscuros: **toma de ellos la distribución, los componentes y las animaciones, pero no los colores**.
   - Animaciones suaves de entrada, igual que en el diseño. Fuentes del diseño: **Space Grotesk** (títulos) e **Inter** (texto).
+- **Principios de experiencia de uso (Edwin, 2026-12-20).** Toda pantalla o cambio se revisa contra estos cuatro:
+  1. **No saturar de texto**: mostrar en lugar de explicar (íconos, colores, cifras, chips). Mensajes de una línea; las explicaciones largas solo si el usuario las pide (al tocar).
+  2. **Cumplir el objetivo**: armar la lista, saber cuánto va a gastar y dónde sale más barato. Lo que no ayude a eso se esconde o se quita.
+  3. **Intuitiva y fácil**: una acción principal clara por pantalla, valores por defecto correctos, prevenir el error en lugar de avisarlo después.
+  4. **Aspecto moderno**: transiciones entre pantallas, respuesta visual y táctil en botones y controles, cifras y barras animadas, hojas inferiores en lugar de diálogos para formularios. Siempre respetando "reducir movimiento".
+  5. **Estándares de UI y buenas prácticas**: Material Design 3 y las guías de calidad de apps Android de Google; accesibilidad WCAG 2.2 nivel AA (contraste 4.5:1 en texto, áreas táctiles de 48 dp, etiquetas para TalkBack, no depender solo del color); texto que crece hasta 200 % sin cortarse; borde a borde y gesto "atrás predictivo" de Android; las 10 heurísticas de usabilidad de Nielsen (estado visible, deshacer, prevenir errores, coherencia, reconocer en lugar de recordar).
 - Diferencia a tener en cuenta: el diseño de "Mis listas" dice "Compartida con 2 personas", pero según RN-60 compartir entrega una copia y no hay sincronización, así que la app no puede saber con cuántas personas está compartida. No copies ese texto; si hace falta, consúltalo con Edwin.
 
 ## 7. Plan por etapas
@@ -134,7 +149,7 @@ Resumen de lo clave:
 ### Pendientes de la Etapa 1
 
 1. **Ícono de Google Play** de 512 × 512 PNG (diseño `IconoPlay`): se necesita para la Etapa 9.
-2. **Firma de release**: `build.gradle.kts` firma el release con la llave de depuración; se cambia en la Etapa 9.
+2. **Firma de release**: `build.gradle.kts` ya lee la llave de subida de `android/key.properties` (no se sube a GitHub). Mientras ese archivo no exista, el release se firma con la llave de depuración, que Google Play rechaza. Falta que Edwin cree la llave (`keytool`) y la guarde en un lugar seguro.
 
 ### Qué tiene la Etapa 2
 
@@ -142,7 +157,7 @@ Resumen de lo clave:
 - **Datos**: `RepositorioListasDrift` (listas, productos de lista, costos derivados de precios de tiendas activas y usos para sugerencias) y `RepositorioAjustesDrift` (solo lee la moneda; Ajustes llega en la Etapa 6).
 - **Pantallas**: Mis listas (tarjetas con progreso y total, sección "Compras terminadas"), lista abierta (resumen, categorías, casillas de 48 px, arrastrar para ordenar, menú: cambiar nombre, compartir, terminar compra, eliminar), agregar/editar producto (compras frecuentes, cantidad con − y +, chips de unidad y categoría; sin campo de precio). Las listas archivadas se abren solo para leer.
 - `esProProvider` devuelve siempre `false` hasta la Etapa 8.
-- 98 pruebas que pasan.
+- 98 pruebas que pasan (hoy 193).
 
 ### Decisiones de la Etapa 2 que Edwin debe aprobar
 
@@ -152,7 +167,7 @@ Las reglas no las cubren. Se implementaron así y hay que pasarlas a `docs/regla
 2. **RN-12**: mensaje al crear una lista en el límite: "La versión gratis permite 3 listas activas. Termina o elimina una para crear otra" (la regla solo tenía el texto para importar).
 3. **RN-23**: la categoría elegida en la lista no cambia la del catálogo. Un producto nuevo entra al catálogo con la categoría y la unidad elegidas.
 4. **RN-27**: "más agregados" cuenta filas de listas (sumar a una fila existente no cuenta otra vez). Empates: el más reciente y luego el nombre.
-5. **Problema en RN-34/RN-36**: paquete y unidad son de la misma dimensión y se comparan 1 a 1 (un paquete de 10 tortillas "vale" lo mismo que 1 tortilla). Afecta RN-25 ahora y el comparador después. Propuesta: tratar paquete como dimensión propia (solo se compara con paquete).
+5. **Problema en RN-34/RN-36**: paquete y unidad son de la misma dimensión y se comparan 1 a 1 (un paquete de 10 tortillas "vale" lo mismo que 1 tortilla). Afecta RN-25 ahora y el comparador después. Propuesta: tratar paquete como dimensión propia (solo se compara con paquete). **Resuelta el 2026-12-21** con la presentación en el producto: paquete es una dimensión propia.
 6. **Diseño**: no se pusieron la etiqueta "En curso"/"Sábado" de las tarjetas ni el botón de buscar de "Mis listas" (no hay regla); Los chips elegidos y el "+" usan verde intenso (en el diseño eran lima), según la paleta clara.
 
 ### Revisión de lógica y reglas (2026-12-20)
@@ -172,10 +187,10 @@ Quedó pendiente (necesita decisión o permiso de Edwin):
 1. ~~Abrir enlaces directo en la app~~: ya no aplica, se comparte por archivo (2026-12-20).
 2. ~~RN-84 desde la lista normal~~: ya no aplica; no hay modo compra ni precio pagado (2026-12-20).
 3. **Pantalla "Acerca de y créditos"** (fuentes OFL): no existe todavía.
-4. **Decisión 5 (paquete = unidad)** sigue sin responder.
+4. ~~Decisión 5 (paquete = unidad)~~: resuelta el 2026-12-21 (paquete es dimensión propia).
 5. **Listas archivadas**: su total se recalcula con los precios de hoy, no con los del día de la compra. ¿Guardar el total al archivar?
 6. **Editar un producto que se junta con otro** (misma unidad): la fila que queda pierde el marcado y el precio pagado de la otra.
-7. **Capas**: `pantalla_ajustes.dart` importa `ServicioFacturacion` de `data` (debería pasar por una interfaz del dominio).
+7. ~~Capas~~: resuelto el 2026-12-21. Las pantallas usan la interfaz `ServicioCompraPro` del dominio (`domain/repositorios/servicio_compra_pro.dart`); `ServicioFacturacion` de `data` la implementa. Ninguna pantalla importa `data`.
 
 ### Cambios del 2026-12-20 (pedidos por Edwin)
 
@@ -201,6 +216,25 @@ Quedó pendiente (necesita decisión o permiso de Edwin):
    - **El documento publicado de reglas no tiene este cambio.**
 
 7. **Sin modo compra ni precio pagado** (RN-80 a RN-88 reescritas): se borró `presentation/compra/`. La lista abierta tiene la tarjeta de presupuesto (`_TarjetaPresupuesto`: te quedan, en el carrito, falta comprar, "Si compras todo te pasas", alerta), "Agregar presupuesto" y el menú "Presupuesto", el aviso RN-84 al tachar, "Ya no alcanza" en la fila, "Deshacer" y la pantalla encendida (`wakelock_plus`) mientras la lista activa está abierta. Al terminar se muestra el resumen gastado contra presupuesto. Base de datos v5: se quitó `precioPagadoCentavos`.
+
+8. **Flujo de Listas simplificado** (aprobado por Edwin; RN-10, RN-15, RN-16 nueva, RN-22, RN-25, RN-26, RN-28, RN-29, RN-81, RN-84, RN-85, RN-87, RN-88):
+   - Mis listas: el "+" (`_MenuNuevo`, tamaño normal de 56 dp, **sin texto**) abre "Nueva lista" e "Importar lista"; se cierra al tocar fuera, con "atrás" o al cambiar de pestaña. Catálogo: solo un "+" sin texto (tooltip "Nuevo producto"). Edwin (2026-12-21): **nada de botones con texto tipo "+ Nueva lista"** y no quitar el menú. Los botones flotantes de Listas y Catálogo viven en el Scaffold de `PantallaInicio`; dentro de una pestaña quedaban escondidos detrás de la barra inferior. **Mis listas tiene dos pestañas** (Edwin, 2026-12-21; reemplaza la sección plegable): "Activas · n" y "Compradas · n" (`_SelectorVista` con la píldora verde suave, se cambian tocando o deslizando, `PageView`). Abre en Activas; el "+" solo aparece en Activas (`vistaListasProvider`); importar y la guía vuelven a Activas; terminar una compra no cambia de pestaña.
+   - Tarjetas (2026-12-21): `Tarjeta` de **cristal verde menta con efecto 3D** (Edwin: no blancas; relleno `coloresApp.fondoTarjeta` de `Colores.tarjetaArriba` a `tarjetaAbajo` al 90 % con desenfoque, canto biselado `bordeTarjeta`, sombra de tres capas que baja al presionar); `TarjetaLista` con `AnilloProgreso`, total y "Te quedan"; Catálogo y grupos de la lista con el ícono de la categoría (`comun/icono_categoria.dart`). Todas las hojas inferiores van dentro de `SafeArea(top: false)` para que la última línea no quede bajo la barra de Android.
+   - Lista nueva con nombre automático ("Compra del 20 dic", `Nombre.porDefectoLista`) que abre directo el buscador; el nombre se cambia tocando el título.
+   - `PantallaAgregar` (reemplaza a `PantallaProducto`): buscador del catálogo, tocar agrega 1, − y + ajustan (bajar del mínimo lo quita), botón "Listo" con contador.
+   - Lista abierta: una cifra grande (te quedan / te pasaste / total) con detalle al tocar; tocar la fila tacha; mantener presionado abre `hoja_producto_lista.dart` (cantidad y solo unidades compatibles, `UnidadesLista`); deslizar quita con "Deshacer"; los tachados se quedan en su lugar dentro de su categoría (Edwin, 2026-12-21: no hay grupo "En el carrito"); cada costo muestra la tienda; sin precio → "Poner precio". Ya no se ordena a mano.
+   - Presupuesto en hoja inferior (`hoja_presupuesto.dart`); pasarse no muestra diálogo (rojo y vibración).
+   - Botón flotante según el estado (`BotonFlotante`): Agregar / Terminar compra (todo tachado) / Repetir (archivada). Terminar es una sola hoja con el resumen.
+   - **RN-16 Repetir**: `CasosListas.repetirCompra` crea una lista activa con los mismos productos sin tachar.
+
+### Guía guiada (2026-12-21, aprobada por Edwin; RN-17)
+
+- Reemplaza la tarjeta "Primeros pasos" (se borró `tarjeta_primeros_pasos.dart`). Sin datos precargados.
+- Dominio: `reglas/guia.dart` (`Guia.pasos(RecorridoGuia)`, `saltar`, `alCancelar`, `completa`): los pasos, su texto de una línea y adónde llevan "Saltar paso" y cerrar una hoja sin guardar. `reglas/primeros_pasos.dart` decide si arranca sola la primera vez.
+- Presentación (`presentation/guia/`): `CapaGuia` va en el `builder` de `MaterialApp` y oscurece todo menos el control señalado (anillo lima; solo ese control recibe toques); `MarcaGuia` marca cada control señalable; `BotonGuia` es el "?" de Mis listas (recorrido completo), Catálogo, Precios y la lista abierta; `ControlGuia` (`controlGuiaProvider`) lleva el estado. Al guardar tienda, producto o precio se llama `avisar(EventoGuia...)`.
+- **El "?" abre una hoja con dos opciones** (Edwin, 2026-12-21; `guia/hoja_ayuda.dart`, `mostrarAyuda`): "¿Qué puedo hacer?" (hoja "Compra sin pasarte" con 5 pasos numerados: crea tu lista, agrega productos, pon el precio, compara, lleva tu presupuesto; y un botón ✋ para pasar a la ayuda guiada) y "Ayuda guiada" (el recorrido de esa pantalla). El tooltip del "?" es "Ayuda".
+- Un paso avanza al tocar el control o cuando aparece el control del paso siguiente (así funciona con TalkBack). Si el control no se ve en 1.5 s, la burbuja se muestra sola con "Saltar paso" y "Salir".
+- La primera vez arranca sola desde `PantallaInicio` y queda guardado en Ajustes (`primerosPasosTerminados`). En pruebas, las lecturas de una sola vez de la base necesitan tiempo real: usa `esperarBase` y `pantallaConGuia` (`test/ayudas/app_prueba.dart`).
 
 ### Mejoras anotadas por Edwin (para hacer más adelante)
 

@@ -1,6 +1,7 @@
 import '../comun/resultado.dart';
 import '../comun/texto_decimal.dart';
 import '../constantes/valores_configurables.dart';
+import '../textos/textos.dart';
 import 'unidad.dart';
 
 /// Una cantidad guardada como entero en milésimas: 1.5 lb = 1500 (RN-21).
@@ -13,31 +14,27 @@ final class Cantidad implements Comparable<Cantidad> {
   /// decimales solo en peso o volumen, enteros en unidad y paquete, y rango
   /// de [ValoresConfigurables.cantidadMin] a [ValoresConfigurables.maxCantidadMilesimas].
   static Resultado<Cantidad> desdeTexto(String texto, Unidad unidad) {
-    final admiteDecimales = ValoresConfigurables.unidadesPesoVolumen.contains(
-      unidad,
-    );
+    final admiteDecimales = unidad.admiteDecimales;
     final milesimas = textoAEnteroEscalado(
       texto,
       maxDecimales: ValoresConfigurables.maxDecimalesCantidad,
     );
     if (milesimas == null) {
       return Fallo(
-        admiteDecimales
-            ? 'Escribe una cantidad válida, con hasta '
-                  '${ValoresConfigurables.maxDecimalesCantidad} decimales'
-            : 'Escribe una cantidad válida',
+        Textos.actual.cantidadInvalida(conDecimales: admiteDecimales),
       );
     }
     if (!admiteDecimales &&
         milesimas % ValoresConfigurables.escalaCantidad != 0) {
-      return Fallo('En ${unidad.etiqueta} la cantidad debe ser entera');
+      return Fallo(Textos.actual.cantidadEntera(unidad));
     }
     if (milesimas < ValoresConfigurables.cantidadMin ||
         milesimas > ValoresConfigurables.maxCantidadMilesimas) {
       return Fallo(
-        'La cantidad debe estar entre '
-        '${const Cantidad(ValoresConfigurables.cantidadMin).formatear()} y '
-        '${const Cantidad(ValoresConfigurables.maxCantidadMilesimas).formatear()}',
+        Textos.actual.cantidadRango(
+          const Cantidad(ValoresConfigurables.cantidadMin).formatear(),
+          const Cantidad(ValoresConfigurables.maxCantidadMilesimas).formatear(),
+        ),
       );
     }
     return Exito(Cantidad(milesimas));
@@ -51,7 +48,7 @@ final class Cantidad implements Comparable<Cantidad> {
   String? avisoPara(Unidad unidad) {
     final entera = milesimas % ValoresConfigurables.escalaCantidad == 0;
     if (!entera && ValoresConfigurables.unidadesEnteras.contains(unidad)) {
-      return 'Escribe la cantidad en ${unidad.etiqueta}';
+      return Textos.actual.cantidadEn(unidad);
     }
     return null;
   }
@@ -60,7 +57,7 @@ final class Cantidad implements Comparable<Cantidad> {
   Resultado<Cantidad> sumar(Cantidad otra) {
     final total = milesimas + otra.milesimas;
     if (total > ValoresConfigurables.maxCantidadMilesimas) {
-      return const Fallo('Con esta cantidad el producto pasaría de 999');
+      return Fallo(Textos.actual.cantidadPasaMaximo);
     }
     return Exito(Cantidad(total));
   }

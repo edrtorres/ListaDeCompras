@@ -1,5 +1,6 @@
 import '../constantes/valores_configurables.dart';
 import '../entidades/tienda.dart';
+import '../textos/textos.dart';
 
 /// Fuente única de límites según el estado Pro (RN-70).
 abstract final class EstadoPro {
@@ -9,14 +10,32 @@ abstract final class EstadoPro {
   static bool puedeCrearTienda({required int activas, required bool esPro}) =>
       esPro || activas < ValoresConfigurables.maxTiendasGratis;
 
-  /// RN-73: el detalle del reparto solo se muestra en Pro.
+  /// RN-75: productos en el catálogo.
+  static bool puedeCrearProducto({required int total, required bool esPro}) =>
+      esPro || total < ValoresConfigurables.maxProductosGratis;
+
+  /// RN-73: el detalle del reparto (y sus ajustes) solo se usa en Pro.
   static bool repartoDisponible({required bool esPro}) => esPro;
 
+  /// RN-76: repetir una compra terminada.
+  static bool repetirDisponible({required bool esPro}) => esPro;
+
+  /// RN-77: enviar una lista como archivo. Importar sí se puede en gratis.
+  static bool compartirDisponible({required bool esPro}) => esPro;
+
   /// Texto de lo que incluye la versión gratis (tabla Gratis y Pro).
-  static const resumenGratis =
-      '${ValoresConfigurables.maxListasGratis} listas, '
-      '${ValoresConfigurables.maxTiendasGratis} tiendas y comparador en un '
-      'solo lugar.';
+  static String get resumenGratis => Textos.actual.resumenGratis;
+
+  // Títulos de la hoja "Pasarme a Pro" (RN-70), uno por función.
+  static String get tituloListas => Textos.actual.tituloListas;
+  static String get tituloProductos => Textos.actual.tituloProductos;
+  static String get tituloTiendas => Textos.actual.tituloTiendas;
+  static String get tituloRepetir => Textos.actual.repetirPro;
+  static String get tituloCompartir => Textos.actual.tituloCompartir;
+  static String get tituloReparto => Textos.actual.tituloRepartir;
+
+  /// Texto de lo que suma Pro (tabla Gratis y Pro).
+  static String get resumenPro => Textos.actual.resumenPro;
 
   /// RN-72: al bajar a gratis con más de `MAX_TIENDAS_GRATIS` tiendas
   /// activas, quedan activas las que tienen más precios (empate:

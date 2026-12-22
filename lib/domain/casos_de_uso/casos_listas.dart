@@ -8,12 +8,14 @@ import '../reglas/cuentas_compra.dart';
 import '../reglas/estado_pro.dart';
 import '../reglas/orden_lista.dart';
 import '../reglas/sugerencias.dart';
+import '../reglas/unidades_lista.dart';
 import '../repositorios/repositorio_listas.dart';
 import '../valores/cantidad.dart';
 import '../valores/categoria.dart';
 import '../valores/dinero.dart';
 import '../valores/nombre.dart';
 import '../valores/unidad.dart';
+import '../textos/textos.dart';
 
 /// Lo que el usuario escribió al agregar o editar un producto de una lista.
 /// El producto se elige del catálogo (RN-29); la cantidad llega como texto y
@@ -66,18 +68,21 @@ final class CasosListas {
   static bool puedeCrearLista(int activas, {required bool esPro}) =>
       EstadoPro.puedeCrearLista(activas: activas, esPro: esPro);
 
-  static const avisoLimiteListas =
-      'La versión gratis permite ${ValoresConfigurables.maxListasGratis} '
-      'listas activas. Termina o elimina una para crear otra';
+  static String get avisoLimiteListas => Textos.actual.limiteListas;
 
   /// RN-12 al importar un archivo como lista nueva (texto de la regla).
-  static const avisoLimiteImportar =
-      'Alcanzaste el límite de listas. Combina con una existente o elimina una';
+  static String get avisoLimiteImportar => Textos.actual.limiteImportar;
+
+  /// RN-76.
+  static String get avisoRepetirPro => Textos.actual.repetirPro;
+
+  /// RN-75 al importar: los productos nuevos no caben en el catálogo.
+  static String get avisoLimiteProductosImportar =>
+      Textos.actual.limiteProductosImportar;
 
   /// RN-15 y RN-72: no cabe la lista nueva con los pendientes.
-  static const avisoLimitePasarPendientes =
-      'La versión gratis permite ${ValoresConfigurables.maxListasGratis} '
-      'listas activas. Elige "Archivar así" o elimina una lista';
+  static String get avisoLimitePasarPendientes =>
+      Textos.actual.limitePendientes;
 
   /// RN-10 y RN-12. Devuelve el id de la lista nueva.
   Future<Resultado<int>> crearLista(String nombre, {required bool esPro}) {
@@ -87,9 +92,60 @@ final class CasosListas {
     return _atomico(() async {
       final activas = await _repo.contarListasActivas();
       if (!puedeCrearLista(activas, esPro: esPro)) {
-        throw const _Cancelar(avisoLimiteListas);
+        throw _Cancelar(avisoLimiteListas);
       }
       return _repo.crearLista(limpio, _ahora());
+    });
+  }
+
+  /// RN-10 y RN-12: lista nueva con el nombre por defecto ("Compra del 20
+  /// dic"). Devuelve su id.
+  Future<Resultado<int>> crearListaNueva({required bool esPro}) =>
+      crearLista(Nombre.porDefectoLista(_ahora()), esPro: esPro);
+
+  /// RN-16: "Repetir" una compra terminada. Crea una lista activa con los
+  /// mismos productos, cantidades y unidades, sin tachar y con el nombre por
+  /// defecto. Nombre y categoría son los actuales del catálogo; los
+  /// productos que ya no están en él se omiten. Respeta RN-12.
+  Future<Resultado<int>> repetirCompra(int listaId, {required bool esPro}) {
+    return _atomico(() async {
+      final lista = await _repo.lista(listaId);
+      if (lista == null || !lista.archivada) {
+        throw _Cancelar(Textos.actual.compraNoTerminada);
+      }
+      if (!EstadoPro.repetirDisponible(esPro: esPro)) {
+        throw _Cancelar(avisoRepetirPro);
+      }
+      final activas = await _repo.contarListasActivas();
+      if (!puedeCrearLista(activas, esPro: esPro)) {
+        throw _Cancelar(avisoLimiteListas);
+      }
+      final ahora = _ahora();
+      final nueva = await _repo.crearLista(
+        Nombre.porDefectoLista(ahora),
+        ahora,
+      );
+      final items = OrdenLista.paraRepetir(await _repo.itemsDeLista(listaId));
+      var orden = 1;
+      for (final item in items) {
+        final productoId = item.productoId;
+        if (productoId == null) continue;
+        final producto = await _repo.producto(productoId);
+        if (producto == null) continue;
+        await _repo.insertarItem(
+          NuevoItem(
+            listaId: nueva,
+            productoId: productoId,
+            nombre: producto.nombre,
+            cantidad: item.cantidad,
+            unidad: item.unidad,
+            categoria: producto.categoria,
+            orden: orden++,
+            agregadoEn: ahora,
+          ),
+        );
+      }
+      return nueva;
     });
   }
 
@@ -113,7 +169,7 @@ final class CasosListas {
     return _atomico(() async {
       final lista = await _repo.lista(listaId);
       if (lista == null || lista.archivada) {
-        throw const _Cancelar(_listaInactiva);
+        throw _Cancelar(_listaInactiva);
       }
       final todos = await _repo.itemsDeLista(listaId);
       final pendientes = todos.where((i) => !i.marcado).toList();
@@ -124,7 +180,7 @@ final class CasosListas {
       if (pasarPendientes && pendientes.isNotEmpty) {
         final activasDespues = await _repo.contarListasActivas() - 1;
         if (!puedeCrearLista(activasDespues, esPro: esPro)) {
-          throw const _Cancelar(avisoLimitePasarPendientes);
+          throw _Cancelar(avisoLimitePasarPendientes);
         }
       }
       final ahora = _ahora();
@@ -166,19 +222,61 @@ final class CasosListas {
   // ─────────────────────── Productos de una lista ───────────────────────
 
   /// RN-65: aviso después de importar si se crearon productos.
-  static String avisoProductosNuevos(int n) => n == 1
-      ? 'Se agregó 1 producto nuevo a tu catálogo. Ponle precio para '
-            'compararlo'
-      : 'Se agregaron $n productos nuevos a tu catálogo. Ponles precio para '
-            'compararlos';
+  static String avisoProductosNuevos(int n) => Textos.actual.productosNuevos(n);
+
+  /// RN-22: mensaje si se pide una unidad que no se puede convertir desde
+  /// la presentación del producto.
+  static String avisoUnidadIncompatible(Producto producto) =>
+      Textos.actual.seVendePor(producto.nombre, producto.unidadDefecto);
 
   /// RN-29: mensaje cuando el producto buscado no está en el catálogo.
-  static const avisoNoEnCatalogo = 'Ese producto no está en el catálogo';
+  static String get avisoNoEnCatalogo => Textos.actual.noEnCatalogo;
 
   /// RN-22 y RN-29: unidad por defecto al agregar [producto] a una lista: la
-  /// última usada con ese producto o, si no hay, la del catálogo.
+  /// última usada con ese producto si es compatible con su presentación; si
+  /// no, la de la presentación (RN-34).
   Future<Unidad> unidadPorDefecto(Producto producto) async =>
-      await _repo.ultimaUnidadUsada(producto.id) ?? producto.unidadDefecto;
+      UnidadesLista.porDefecto(
+        preferida: await _repo.ultimaUnidadUsada(producto.id),
+        delProducto: producto.unidadDefecto,
+      );
+
+  /// RN-22: unidades que se ofrecen para [item] en la lista: las de la
+  /// misma dimensión que la presentación del producto.
+  static List<Unidad> unidadesPara(ItemLista item) =>
+      UnidadesLista.compatibles(item.unidadProducto);
+
+  /// RN-29: tocar un producto en el buscador lo agrega con cantidad 1 en su
+  /// unidad por defecto. Si ya está con esa unidad, suma 1 (RN-24).
+  Future<Resultado<void>> agregarRapido(int listaId, int productoId) async {
+    final producto = await _repo.producto(productoId);
+    if (producto == null) return Fallo(avisoNoEnCatalogo);
+    final unidad = await unidadPorDefecto(producto);
+    return agregarProducto(
+      listaId,
+      productoId,
+      FormularioProducto(cantidad: Cantidad.uno.formatear(), unidad: unidad),
+    );
+  }
+
+  /// RN-29: botones − y + de un producto ya agregado. Bajar de la cantidad
+  /// mínima del paso lo quita de la lista.
+  Future<Resultado<void>> ajustarCantidad(int itemId, {required bool sube}) {
+    return _atomico(() async {
+      final item = await _repo.item(itemId);
+      if (item == null) throw _Cancelar(Textos.actual.productoYaNoEstaEnLista);
+      final lista = await _repo.lista(item.listaId);
+      if (lista == null || lista.archivada) {
+        throw _Cancelar(_listaInactiva);
+      }
+      final nueva = item.cantidad.paso(sube: sube);
+      if (!sube && nueva == item.cantidad) {
+        await _repo.borrarItem(itemId);
+        return;
+      }
+      await _repo.actualizarItem(itemId, CambiosItem(cantidad: nueva));
+    });
+  }
 
   /// RN-27: "Compras frecuentes" para la lista [listaId].
   Future<List<Producto>> sugerencias(int listaId) async {
@@ -209,11 +307,15 @@ final class CasosListas {
     return _atomico(() async {
       final lista = await _repo.lista(listaId);
       if (lista == null || lista.archivada) {
-        throw const _Cancelar(_listaInactiva);
+        throw _Cancelar(_listaInactiva);
       }
       final producto = await _repo.producto(productoId);
-      if (producto == null) throw const _Cancelar(avisoNoEnCatalogo);
+      if (producto == null) throw _Cancelar(avisoNoEnCatalogo);
       final ahora = _ahora();
+      // RN-22: solo unidades compatibles con la presentación del producto.
+      if (formulario.unidad.dimension != producto.unidadDefecto.dimension) {
+        throw _Cancelar(avisoUnidadIncompatible(producto));
+      }
 
       final items = await _repo.itemsDeLista(listaId);
       final existente = items
@@ -260,10 +362,19 @@ final class CasosListas {
 
     return _atomico(() async {
       final item = await _repo.item(itemId);
-      if (item == null) throw const _Cancelar('Este producto ya no está');
+      if (item == null) throw _Cancelar(Textos.actual.productoYaNoEstaEnLista);
       final lista = await _repo.lista(item.listaId);
       if (lista == null || lista.archivada) {
-        throw const _Cancelar(_listaInactiva);
+        throw _Cancelar(_listaInactiva);
+      }
+      final productoId = item.productoId;
+      final producto = productoId == null
+          ? null
+          : await _repo.producto(productoId);
+      // RN-22: solo unidades compatibles con la presentación del producto.
+      if (producto != null &&
+          formulario.unidad.dimension != producto.unidadDefecto.dimension) {
+        throw _Cancelar(avisoUnidadIncompatible(producto));
       }
 
       final otra = (await _repo.itemsDeLista(item.listaId))
@@ -312,6 +423,31 @@ final class CasosListas {
 
   Future<void> quitarProducto(int itemId) => _repo.borrarItem(itemId);
 
+  /// RN-87: "Deshacer" después de quitar un producto deslizándolo. Lo vuelve
+  /// a poner con su cantidad, unidad, orden y marcado.
+  Future<void> restaurarProducto(ItemLista item) {
+    return _repo.transaccion(() async {
+      final lista = await _repo.lista(item.listaId);
+      final productoId = item.productoId;
+      if (lista == null || lista.archivada || productoId == null) return;
+      final id = await _repo.insertarItem(
+        NuevoItem(
+          listaId: item.listaId,
+          productoId: productoId,
+          nombre: item.nombre,
+          cantidad: item.cantidad,
+          unidad: item.unidad,
+          categoria: item.categoria,
+          orden: item.orden,
+          agregadoEn: item.agregadoEn,
+        ),
+      );
+      if (item.marcado) {
+        await _repo.actualizarItem(id, const CambiosItem(marcado: true));
+      }
+    });
+  }
+
   // ───────────────────────── Archivos recibidos ─────────────────────────
 
   /// RN-12 y RN-65: qué se le ofrece al usuario al recibir un archivo.
@@ -333,17 +469,18 @@ final class CasosListas {
   }) {
     return _atomico(() async {
       final ahora = _ahora();
+      if (!esPro) await _revisarCatalogoGratis(recibida);
       final int destino;
       if (combinarListaId != null) {
         final lista = await _repo.lista(combinarListaId);
         if (lista == null || lista.archivada) {
-          throw const _Cancelar(_listaInactiva);
+          throw _Cancelar(_listaInactiva);
         }
         destino = lista.id;
       } else {
         final activas = await _repo.contarListasActivas();
         if (!puedeCrearLista(activas, esPro: esPro)) {
-          throw const _Cancelar(avisoLimiteImportar);
+          throw _Cancelar(avisoLimiteImportar);
         }
         destino = await _repo.crearLista(
           await _nombreParaImportar(recibida.nombre),
@@ -382,6 +519,7 @@ final class CasosListas {
         :productoId,
         :nombre,
         :categoria,
+        :unidadProducto,
         :creado,
       ) = await _productoDelCatalogo(
         producto.nombre,
@@ -390,8 +528,14 @@ final class CasosListas {
         ahora: ahora,
       );
       if (creado) nuevos++;
-      final cantidad = Cantidad(producto.cantidadMilesimas);
-      final clave = (productoId, producto.unidad);
+      // RN-22 y RN-66: la unidad del archivo se ajusta a la presentación del
+      // producto del catálogo local si no se puede convertir.
+      final (:cantidad, :unidad) = UnidadesLista.ajustar(
+        Cantidad(producto.cantidadMilesimas),
+        producto.unidad,
+        unidadProducto,
+      );
+      final clave = (productoId, unidad);
       final fila = filas[clave];
       if (fila != null) {
         final suma = _sumar(fila.$2, cantidad);
@@ -405,7 +549,7 @@ final class CasosListas {
           productoId: productoId,
           nombre: nombre,
           cantidad: cantidad,
-          unidad: producto.unidad,
+          unidad: unidad,
           categoria: categoria,
           orden: orden++,
           agregadoEn: ahora,
@@ -440,7 +584,15 @@ final class CasosListas {
   /// RN-20, RN-23 y RN-65: el producto del catálogo con ese nombre
   /// normalizado (con su nombre y categoría guardados), o uno nuevo con la
   /// categoría y unidad del archivo. Solo se usa al importar.
-  Future<({int productoId, String nombre, Categoria categoria, bool creado})>
+  Future<
+    ({
+      int productoId,
+      String nombre,
+      Categoria categoria,
+      Unidad unidadProducto,
+      bool creado,
+    })
+  >
   _productoDelCatalogo(
     String nombre, {
     required Categoria categoria,
@@ -454,6 +606,7 @@ final class CasosListas {
         productoId: existente.id,
         nombre: existente.nombre,
         categoria: existente.categoria,
+        unidadProducto: existente.unidadDefecto,
         creado: false,
       );
     }
@@ -464,16 +617,35 @@ final class CasosListas {
       unidadDefecto: unidad,
       creadoEn: ahora,
     );
-    return (productoId: id, nombre: nombre, categoria: categoria, creado: true);
+    return (
+      productoId: id,
+      nombre: nombre,
+      categoria: categoria,
+      unidadProducto: unidad,
+      creado: true,
+    );
   }
 
-  /// RN-28: el usuario arrastró un producto dentro de [grupo].
-  Future<void> reordenar(List<ItemLista> grupo, int desde, int hasta) =>
-      _repo.cambiarOrdenes(OrdenLista.reordenar(grupo, desde, hasta));
+  /// RN-75: en gratis, los productos que la lista crearía en el catálogo
+  /// deben caber en `MAX_PRODUCTOS_GRATIS`; si no, no se importa nada.
+  Future<void> _revisarCatalogoGratis(ListaCompartida recibida) async {
+    final nuevos = <String>{};
+    for (final producto in recibida.productos) {
+      final normalizado = Nombre.normalizar(producto.nombre);
+      if (await _repo.productoPorNombreNormalizado(normalizado) == null) {
+        nuevos.add(normalizado);
+      }
+    }
+    if (nuevos.isEmpty) return;
+    final total = await _repo.contarProductos() + nuevos.length - 1;
+    if (!EstadoPro.puedeCrearProducto(total: total, esPro: false)) {
+      throw _Cancelar(avisoLimiteProductosImportar);
+    }
+  }
 
   // ─────────────────────────────── Apoyo ───────────────────────────────
 
-  static const _listaInactiva = 'Esta lista ya no está activa';
+  static String get _listaInactiva => Textos.actual.listaInactiva;
 
   /// Corre [accion] en una transacción. Un [_Cancelar] la deshace completa
   /// y se devuelve como [Fallo] con su mensaje.

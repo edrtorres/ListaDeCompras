@@ -295,26 +295,9 @@ void main() {
         'Leche',
         'Pan',
       ]);
-      expect(resultado.avisosUnidad, {
-        10: 'hay precios por unidad, pero en la lista está en litros',
-      }); // RN-42: sin nada que comparar no hay aviso de "tienda incompleta".
+      // RN-42: sin nada que comparar no hay aviso de "tienda incompleta".
       expect(resultado.nadaQueComparar, isTrue);
       expect(resultado.ningunaTiendaCompleta, isFalse);
-    });
-
-    test('un precio de una tienda inactiva no cuenta para el aviso', () {
-      final leche = item(10, 'Leche', const Cantidad(1000), Unidad.litro);
-      final resultado = Comparador.comparar(
-        productos: [leche],
-        datos: DatosComparacion(
-          tiendas: [tiendaA],
-          preciosPorProducto: {
-            10: [precio(2, 3100, 1000, Unidad.unidad, ahora)],
-          },
-        ),
-        ahora: ahora,
-      );
-      expect(resultado.avisosUnidad, isEmpty);
     });
   });
 }

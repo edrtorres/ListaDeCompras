@@ -3,6 +3,7 @@ import '../constantes/valores_configurables.dart';
 import '../entidades/cuentas_compra.dart';
 import '../entidades/item_lista.dart';
 import '../valores/dinero.dart';
+import '../textos/textos.dart';
 
 /// Cálculos puros del presupuesto de una lista (RN-81 a RN-86).
 abstract final class CuentasCompraReglas {
@@ -73,6 +74,27 @@ abstract final class CuentasCompraReglas {
     return Dinero(total - presupuesto.centavos);
   }
 
+  /// RN-85: cuánto sobra si se compra todo, o null si no sobra nada (o si
+  /// ya se pasó).
+  static Dinero? sobranSiCompraTodo(
+    CuentasCompra cuentas,
+    Dinero? presupuesto,
+  ) {
+    final teQuedan = cuentas.teQuedan;
+    if (presupuesto == null || teQuedan == null || teQuedan.esNegativo) {
+      return null;
+    }
+    final sobra = teQuedan.centavos - cuentas.faltaComprar.centavos;
+    return sobra > 0 ? Dinero(sobra) : null;
+  }
+
+  /// RN-81: qué parte del presupuesto ya está en el carrito, de 0 a 1 (para
+  /// la barra). Sin presupuesto o con presupuesto 0, la barra va llena.
+  static double avanceGasto(CuentasCompra cuentas, Dinero presupuesto) {
+    if (presupuesto.centavos <= 0) return 1;
+    return (cuentas.enElCarrito.centavos / presupuesto.centavos).clamp(0, 1);
+  }
+
   /// RN-86: indica si queda igual o menos del porcentaje configurado.
   static bool cercaDelLimite(CuentasCompra cuentas, Dinero presupuesto) {
     final teQuedan = cuentas.teQuedan?.centavos;
@@ -95,7 +117,6 @@ abstract final class CuentasCompraReglas {
   static String? avisoSinPrecio(CuentasCompra cuentas) {
     final n = cuentas.sinPrecio;
     if (n == 0) return null;
-    return 'El presupuesto no incluye $n '
-        '${n == 1 ? 'producto' : 'productos'} sin precio';
+    return Textos.actual.presupuestoSinPrecio(n);
   }
 }

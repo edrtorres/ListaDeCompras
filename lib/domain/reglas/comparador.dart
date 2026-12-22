@@ -6,7 +6,6 @@ import '../entidades/item_lista.dart';
 import '../entidades/producto.dart';
 import '../entidades/tienda.dart';
 import '../valores/dinero.dart';
-import 'aviso_unidad.dart';
 import 'calculo_precios.dart';
 
 /// Datos disponibles para comparar un conjunto de productos (RN-40 a RN-46).
@@ -95,17 +94,6 @@ abstract final class Comparador {
       if (!conPrecio) sinPrecioEnNinguna.add(item);
     }
 
-    // RN-42 y RN-25: avisar si el producto sí tiene precios, pero en una
-    // unidad de otra dimensión.
-    final avisosUnidad = <int, String>{};
-    for (final item in sinPrecioEnNinguna) {
-      final aviso = AvisoUnidad.texto(item.unidad, [
-        for (final p in datos.preciosPorProducto[item.productoId] ?? const [])
-          if (idsTiendas.contains(p.tiendaId)) p.unidad,
-      ]);
-      if (aviso != null) avisosUnidad[item.id] = aviso;
-    }
-
     final idsSinPrecio = {for (final i in sinPrecioEnNinguna) i.id};
     final comparables = [
       for (final item in ordenados)
@@ -177,7 +165,6 @@ abstract final class Comparador {
     return ComparacionLista(
       tiendas: resultados,
       sinPrecioEnNinguna: sinPrecioEnNinguna,
-      avisosUnidad: avisosUnidad,
       repartido: repartido,
       mejorUnLugar: mejorUnLugar,
     );

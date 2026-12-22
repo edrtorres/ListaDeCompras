@@ -36,11 +36,18 @@ class Productos extends Table {
   TextColumn get nombre => text().withLength(min: 1, max: 50)();
   TextColumn get nombreNormalizado => text().unique()();
   TextColumn get categoria => textEnum<Categoria>()();
+
+  /// RN-34: unidad de la presentación; todos los precios son por ella.
   TextColumn get unidadDefecto => textEnum<Unidad>()();
+
+  /// RN-34: cantidad de la presentación en milésimas (1 = 1000).
+  IntColumn get presentacionMilesimas =>
+      integer().withDefault(const Constant(1000))();
   DateTimeColumn get creadoEn => dateTime()();
 }
 
-/// Precio vigente: uno por producto y tienda (RN-31), con su presentación (RN-34).
+/// Precio vigente: uno por producto y tienda (RN-31). Su presentación es
+/// siempre la del producto (RN-34); se guarda para el historial.
 @DataClassName('PrecioFila')
 class Precios extends Table {
   IntColumn get id => integer().autoIncrement()();
