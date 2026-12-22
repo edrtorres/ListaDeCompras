@@ -22,6 +22,8 @@ class _BarraInferior extends StatelessWidget {
   static List<(IconData, IconData, String)> _destinos(BuildContext context) => [
     (Icons.checklist_rounded, Icons.fact_check_rounded, context.t.listas),
     (Icons.sell_outlined, Icons.sell_rounded, context.t.catalogo),
+    // RN-90: la pestaña Resumen, antes de Ajustes.
+    (Icons.insights_outlined, Icons.insights_rounded, context.t.resumen),
     (Icons.settings_outlined, Icons.settings_rounded, context.t.ajustes),
   ];
 

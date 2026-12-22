@@ -25,7 +25,7 @@ abstract final class ValoresConfigurables {
   static const int maxListasGratis = 2;
 
   // ---- Catálogo en gratis (RN-75, RN-72) ----
-  static const int maxProductosGratis = 20;
+  static const int maxProductosGratis = 50;
 
   // ---- Cantidades (RN-21, RN-34) ----
   static const int escalaCantidad = 1000;
@@ -91,6 +91,11 @@ abstract final class ValoresConfigurables {
   static const int porcentajeAvisoPresupuesto = 10;
   static const double tamanoMinCasilla = 48;
   static const int segundosDeshacer = 5;
+
+  // ---- Resumen de compras (RN-90 a RN-96) ----
+  static const int mesesPanel = 6;
+  static const int maxCambiosPrecio = 3;
+  static const int maxMasComprados = 5;
 
   static int _log10(int potenciaDeDiez) =>
       (math.log(potenciaDeDiez) / math.ln10).round();

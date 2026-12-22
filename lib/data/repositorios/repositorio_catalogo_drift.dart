@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../domain/entidades/panel.dart';
 import '../../domain/entidades/producto.dart';
 import '../../domain/entidades/tienda.dart';
 import '../../domain/repositorios/repositorio_catalogo.dart';
@@ -151,6 +152,80 @@ final class RepositorioCatalogoDrift implements RepositorioCatalogo {
     return (_bd.selectOnly(_bd.precios)..addColumns([cuenta]))
         .watchSingle()
         .map((fila) => fila.read(cuenta) ?? 0);
+  }
+
+  @override
+  Stream<PreciosPanel> observarPreciosPanel() => _bd
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _bd.precios,
+          _bd.historialPrecios,
+          _bd.tiendas,
+          _bd.productos,
+        },
+      )
+      .watch()
+      .asyncMap((_) => _leerPreciosPanel());
+
+  Future<PreciosPanel> _leerPreciosPanel() async {
+    final filas = await (_bd.select(_bd.precios).join([
+      innerJoin(_bd.tiendas, _bd.tiendas.id.equalsExp(_bd.precios.tiendaId)),
+      innerJoin(
+        _bd.productos,
+        _bd.productos.id.equalsExp(_bd.precios.productoId),
+      ),
+    ])..where(_bd.tiendas.activa.equals(true))).get();
+    // El anterior de cada producto y tienda: el registro más reciente del
+    // historial (RN-31).
+    final anteriores = <(int, int), HistorialPrecioFila>{};
+    for (final h in await _bd.select(_bd.historialPrecios).get()) {
+      final clave = (h.productoId, h.tiendaId);
+      final previo = anteriores[clave];
+      if (previo == null || h.fecha.isAfter(previo.fecha)) {
+        anteriores[clave] = h;
+      }
+    }
+    final vigentes = <PrecioDeProducto>[];
+    final conAnterior = <PrecioConAnterior>[];
+    for (final fila in filas) {
+      final precio = fila.readTable(_bd.precios);
+      final tienda = fila.readTable(_bd.tiendas);
+      final producto = fila.readTable(_bd.productos);
+      final actual = PrecioCatalogo(
+        montoCentavos: precio.montoCentavos,
+        cantidadMilesimas: precio.cantidadMilesimas,
+        unidad: precio.unidad,
+        fecha: precio.fecha,
+        tiendaId: tienda.id,
+        tiendaNombre: tienda.nombre,
+      );
+      vigentes.add(
+        PrecioDeProducto(
+          productoId: producto.id,
+          productoNombre: producto.nombre,
+          precio: actual,
+        ),
+      );
+      final anterior = anteriores[(producto.id, tienda.id)];
+      if (anterior != null) {
+        conAnterior.add(
+          PrecioConAnterior(
+            productoNombre: producto.nombre,
+            actual: actual,
+            anterior: PrecioCatalogo(
+              montoCentavos: anterior.montoCentavos,
+              cantidadMilesimas: anterior.cantidadMilesimas,
+              unidad: anterior.unidad,
+              fecha: anterior.fecha,
+              tiendaId: tienda.id,
+              tiendaNombre: tienda.nombre,
+            ),
+          ),
+        );
+      }
+    }
+    return PreciosPanel(vigentes: vigentes, conAnterior: conAnterior);
   }
 
   @override

@@ -28,6 +28,7 @@ import '../catalogo/pantalla_catalogo.dart';
 import '../ajustes/pantalla_ajustes.dart';
 import '../listas/pantalla_lista.dart';
 import '../listas/seccion_mis_listas.dart';
+import '../panel/pantalla_panel.dart';
 import '../tema/fuentes.dart';
 import '../tema/tema_app.dart';
 import '../textos/textos_app.dart';
@@ -296,6 +297,7 @@ class _PantallaInicioState extends ConsumerState<PantallaInicio> {
   Widget _contenido() => switch (_pestana) {
     0 => const SeccionMisListas(),
     1 => const PantallaCatalogo(),
+    2 => const PantallaPanel(),
     _ => const PantallaAjustes(),
   };
 

@@ -10,9 +10,10 @@ void main() {
       expect(EstadoPro.puedeCrearLista(activas: 2, esPro: false), false);
     });
 
-    test('RN-75 · gratis permite hasta 20 productos en el catálogo', () {
-      expect(EstadoPro.puedeCrearProducto(total: 19, esPro: false), true);
-      expect(EstadoPro.puedeCrearProducto(total: 20, esPro: false), false);
+    test('RN-75 · gratis permite hasta 50 productos en el catálogo', () {
+      expect(ValoresConfigurables.maxProductosGratis, 50);
+      expect(EstadoPro.puedeCrearProducto(total: 49, esPro: false), true);
+      expect(EstadoPro.puedeCrearProducto(total: 50, esPro: false), false);
       expect(EstadoPro.puedeCrearProducto(total: 500, esPro: true), true);
     });
 

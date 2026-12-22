@@ -9,12 +9,14 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listadecompras/data/base_datos/base_datos.dart';
+import 'package:listadecompras/data/repositorios/repositorio_ajustes_drift.dart';
 import 'package:listadecompras/data/repositorios/repositorio_catalogo_drift.dart';
 import 'package:listadecompras/data/repositorios/repositorio_listas_drift.dart';
 import 'package:listadecompras/domain/casos_de_uso/casos_catalogo.dart';
 import 'package:listadecompras/domain/casos_de_uso/casos_listas.dart';
 import 'package:listadecompras/domain/comun/resultado.dart';
 import 'package:listadecompras/domain/valores/categoria.dart';
+import 'package:listadecompras/domain/valores/dinero.dart';
 import 'package:listadecompras/domain/valores/unidad.dart';
 
 T _ok<T>(Resultado<T> r) => switch (r) {
@@ -134,6 +136,60 @@ void main() {
         esPro: false,
       ),
     );
+
+    // Compras de meses anteriores para la pestaña Resumen (RN-90 a RN-96).
+    final unidades = {for (final p in productos) p.$1: p.$3};
+    for (final (meses, nombres) in [
+      (5, ['Pollo', 'Arroz', 'Leche', 'Tomate']),
+      (4, ['Carne molida', 'Arroz', 'Leche', 'Cloro']),
+      (3, ['Pollo', 'Frijoles rojos', 'Queso seco', 'Café molido', 'Leche']),
+      (2, ['Pollo', 'Arroz', 'Leche', 'Huevos (cartón de 30)']),
+      (1, ['Carne molida', 'Arroz', 'Leche', 'Tomate', 'Detergente', 'Pollo']),
+      (0, ['Pollo', 'Leche', 'Queso seco']),
+    ]) {
+      final fecha = DateTime(hoy.year, hoy.month - meses, 3);
+      final pasadas = CasosListas(
+        RepositorioListasDrift(bd),
+        reloj: () => fecha,
+      );
+      final id = _ok(await pasadas.crearLista('Compra', esPro: true));
+      for (final nombre in nombres) {
+        _ok(
+          await pasadas.agregarProducto(
+            id,
+            ids[nombre]!,
+            FormularioProducto(cantidad: '3', unidad: unidades[nombre]!),
+          ),
+        );
+      }
+      for (final item in await RepositorioListasDrift(bd).itemsDeLista(id)) {
+        await pasadas.marcar(item.id, marcado: true);
+      }
+      await RepositorioListasDrift(bd).actualizarPresupuesto(
+        id,
+        _ok(Dinero.desdeTexto(meses.isEven ? '900' : '700')),
+      );
+      _ok(
+        await pasadas.terminarCompra(id, pasarPendientes: false, esPro: true),
+      );
+    }
+
+    // Precios que cambiaron (RN-94).
+    for (final (nombre, tienda, monto) in [
+      ('Pollo', ahorro, '66'),
+      ('Leche', central, '112'),
+      ('Arroz', ahorro, '25'),
+      ('Café molido', central, '129'),
+    ]) {
+      _ok(
+        await catalogo.guardarPrecio(
+          productoId: ids[nombre]!,
+          tiendaId: tienda,
+          monto: monto,
+        ),
+      );
+    }
+    await RepositorioAjustesDrift(bd).guardarEsPro(true);
 
     final semana = _ok(
       await listas.crearLista('Súper de la semana', esPro: false),

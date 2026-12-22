@@ -131,12 +131,72 @@ final class TextosApp {
   String get terminarCompra => _t('Terminar compra', 'Finish shopping');
   String get agregarProducto => _t('Agregar producto', 'Add product');
   String get compraTerminadaPendientes => _t(
-    'Compra terminada. Los pendientes están aquí',
-    'Shopping finished. The pending items are here',
+    'Compra terminada. Lo que faltó está aquí, con los precios de hoy',
+    "Shopping finished. What's left is here, with today's prices",
   );
   String get compraTerminada => _t('Compra terminada', 'Shopping finished');
   String quitado(String nombre) => _t('$nombre quitado', '$nombre removed');
+  String listaBorrada(String nombre) =>
+      _t('Lista "$nombre" borrada', 'List "$nombre" deleted');
+  String productoBorrado(String nombre) =>
+      _t('$nombre borrado del catálogo', '$nombre deleted from the catalog');
   String get deshacer => _t('Deshacer', 'Undo');
+
+  // ───────────────────── Resumen (RN-90 a RN-97) ─────────────────────
+
+  String get resumen => _t('Resumen', 'Summary');
+  String get estimadoConTusPrecios =>
+      _t('Estimado con tus precios', 'Estimated with your prices');
+  String get esteMes => _t('Este mes', 'This month');
+  String masQueMesPasado(int porcentaje) => _t(
+    '$porcentaje % más que el mes pasado',
+    '$porcentaje% more than last month',
+  );
+  String menosQueMesPasado(int porcentaje) => _t(
+    '$porcentaje % menos que el mes pasado',
+    '$porcentaje% less than last month',
+  );
+  String get igualQueMesPasado =>
+      _t('Igual que el mes pasado', 'Same as last month');
+  String dentroDelPresupuesto(int dentro, int total) => _t(
+    '$dentro de $total dentro del presupuesto',
+    '$dentro of $total within budget',
+  );
+  String get gastoPorMes => _t('Gasto por mes', 'Spending by month');
+  String get gastoPorCategoria =>
+      _t('Gasto por categoría', 'Spending by category');
+  String get preciosQueCambiaron =>
+      _t('Precios que cambiaron', 'Prices that changed');
+  String get subieron => _t('Subieron', 'Went up');
+  String get bajaron => _t('Bajaron', 'Went down');
+  String get tiendasQueConvienen =>
+      _t('Tiendas que más convienen', 'Best value stores');
+  String get loQueMasCompras => _t('Lo que más compras', 'What you buy most');
+  String nCompras(int n) =>
+      _t(n == 1 ? '1 compra' : '$n compras', n == 1 ? '1 trip' : '$n trips');
+  String ganaEnProductos(int n) => _t(
+    n == 1 ? 'Más barata en 1 producto' : 'Más barata en $n productos',
+    n == 1 ? 'Cheapest for 1 product' : 'Cheapest for $n products',
+  );
+  String get sinComprasTerminadas =>
+      _t('Aún no hay compras terminadas', 'No finished shopping yet');
+  String get terminaTuPrimeraCompra => _t(
+    'Termina tu primera compra y aquí verás cuánto gastas',
+    "Finish your first shopping trip and you'll see what you spend here",
+  );
+  String get sinDatosTodavia => _t('Sin datos todavía', 'No data yet');
+  String get ponPreciosEnDosTiendas => _t(
+    'Pon precios del mismo producto en 2 tiendas',
+    'Add prices for the same product at 2 stores',
+  );
+  String get verConPro =>
+      _t('Toca para verlo con Pro', 'Tap to see it with Pro');
+  String descripcionMes(String mes, String monto) => '$mes: $monto';
+
+  /// "48 %" en español, "48%" en inglés.
+  String porcentaje(int valor) => _t('$valor %', '$valor%');
+  String porcentajeCambio(int valor) =>
+      valor > 0 ? '+${porcentaje(valor)}' : porcentaje(valor);
   String get nombreDeLaLista => _t('Nombre de la lista', 'List name');
   String get compartirLista => _t('Compartir lista', 'Share list');
   String compartirPendientes(int n) => n == 1

@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../domain/valores/categoria.dart';
 import '../../domain/valores/unidad.dart';
+import 'montos_guardados.dart';
 import 'presentacion.dart';
 import 'tablas.dart';
 
@@ -25,7 +26,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos([QueryExecutor? ejecutor]) : super(ejecutor ?? _abrir());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +49,12 @@ class BaseDatos extends _$BaseDatos {
         // RN-34: la presentación pasa a ser parte del producto.
         await migrator.addColumn(productos, productos.presentacionMilesimas);
         await normalizarPresentaciones(this);
+      }
+      if (from < 7) {
+        // RN-15: las compras terminadas guardan sus montos.
+        await migrator.addColumn(itemsLista, itemsLista.costoGuardadoCentavos);
+        await migrator.addColumn(itemsLista, itemsLista.tiendaGuardada);
+        await guardarMontosDeArchivadas(this);
       }
     },
     beforeOpen: (detalles) async {

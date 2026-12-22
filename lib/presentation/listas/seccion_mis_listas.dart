@@ -7,6 +7,7 @@ import '../../domain/entidades/lista.dart';
 import '../../domain/reglas/guia.dart';
 import '../../domain/reglas/orden_lista.dart';
 import '../../domain/valores/moneda.dart';
+import '../comun/borrar_deslizando.dart';
 import '../comun/encabezado.dart';
 import '../comun/espacio_final.dart';
 import '../comun/entrada_animada.dart';
@@ -50,6 +51,22 @@ class _SeccionMisListasState extends ConsumerState<SeccionMisListas> {
     super.dispose();
   }
 
+  static String _clave(ListaConItems lista) => 'lista-${lista.lista.id}';
+
+  /// RN-15: borra la lista (solo la lista; los productos siguen en el
+  /// catálogo) después del tiempo de "Deshacer".
+  void _borrar(ListaConItems lista) {
+    final pendientes = ref.read(borradosPendientesProvider.notifier);
+    final casos = ref.read(casosListasProvider);
+    final clave = _clave(lista);
+    pendientes.programar(clave, () => casos.borrarLista(lista.lista.id));
+    mostrarDeshacer(
+      context,
+      texto: context.t.listaBorrada(lista.lista.nombre),
+      onDeshacer: () => pendientes.deshacer(clave),
+    );
+  }
+
   void _irA(int vista) {
     ref.read(vistaListasProvider.notifier).cambiar(vista);
     if (!_paginas.hasClients) return;
@@ -83,7 +100,12 @@ class _SeccionMisListasState extends ConsumerState<SeccionMisListas> {
     if (listas == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    final (:activas, :archivadas) = OrdenLista.separarListas(listas);
+    // RN-15: las que se están borrando (con "Deshacer") ya no se ven.
+    final pendientes = ref.watch(borradosPendientesProvider);
+    final (:activas, :archivadas) = OrdenLista.separarListas([
+      for (final l in listas)
+        if (!pendientes.contains(_clave(l))) l,
+    ]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,6 +149,7 @@ class _SeccionMisListasState extends ConsumerState<SeccionMisListas> {
               _Pagina(
                 listas: activas,
                 moneda: moneda,
+                onBorrar: _borrar,
                 vacio: EstadoVacio(
                   icono: Icons.checklist_rounded,
                   titulo: context.t.todaviaNoHayListas,
@@ -136,6 +159,7 @@ class _SeccionMisListasState extends ConsumerState<SeccionMisListas> {
               _Pagina(
                 listas: archivadas,
                 moneda: moneda,
+                onBorrar: _borrar,
                 vacio: EstadoVacio(
                   icono: Icons.inventory_2_outlined,
                   titulo: context.t.sinCompradas,
@@ -156,11 +180,13 @@ class _Pagina extends StatelessWidget {
     required this.listas,
     required this.moneda,
     required this.vacio,
+    required this.onBorrar,
   });
 
   final List<ListaConItems> listas;
   final Moneda moneda;
   final Widget vacio;
+  final ValueChanged<ListaConItems> onBorrar;
 
   @override
   Widget build(BuildContext context) {
@@ -177,11 +203,18 @@ class _Pagina extends StatelessWidget {
             retraso: EntradaAnimada.escalonado(i),
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: TarjetaLista(
-                key: ValueKey(lista.lista.id),
-                lista: lista,
-                moneda: moneda,
-                onTap: () => abrir(lista.lista.id),
+              // RN-15: deslizar hacia la izquierda borra, con "Deshacer".
+              child: DeslizarParaBorrar(
+                key: ValueKey('borrar-lista-${lista.lista.id}'),
+                etiqueta: context.t.borrar,
+                radio: 24,
+                onBorrar: () => onBorrar(lista),
+                child: TarjetaLista(
+                  key: ValueKey(lista.lista.id),
+                  lista: lista,
+                  moneda: moneda,
+                  onTap: () => abrir(lista.lista.id),
+                ),
               ),
             ),
           ),

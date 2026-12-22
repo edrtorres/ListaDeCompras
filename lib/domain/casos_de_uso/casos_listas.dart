@@ -159,7 +159,8 @@ final class CasosListas {
 
   /// RN-15: "Terminar compra". Archiva la lista (no la borra). Con
   /// [pasarPendientes], los productos sin marcar pasan a una lista nueva con
-  /// el mismo nombre, con su cantidad, unidad, categoría y orden.
+  /// el nombre por defecto de hoy (RN-10), con su cantidad, unidad, categoría
+  /// y orden; como toda lista activa, usa los precios de hoy (RN-25).
   /// Devuelve el id de la lista nueva, o null si no se creó.
   Future<Resultado<int?>> terminarCompra(
     int listaId, {
@@ -195,7 +196,10 @@ final class CasosListas {
 
       if (!pasarPendientes || pendientes.isEmpty) return null;
 
-      final nueva = await _repo.crearLista(lista.nombre, ahora);
+      final nueva = await _repo.crearLista(
+        Nombre.porDefectoLista(ahora),
+        ahora,
+      );
       for (final item in pendientes) {
         final productoId = item.productoId;
         if (productoId == null) continue;

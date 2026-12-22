@@ -4,11 +4,13 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listadecompras/data/base_datos/base_datos.dart';
+import 'package:listadecompras/data/base_datos/montos_guardados.dart';
 import 'package:listadecompras/data/repositorios/repositorio_listas_drift.dart';
 import 'package:listadecompras/domain/casos_de_uso/casos_listas.dart';
 import 'package:listadecompras/domain/comun/resultado.dart';
 import 'package:listadecompras/domain/entidades/lista_compartida.dart';
 import 'package:listadecompras/domain/entidades/item_lista.dart';
+import 'package:listadecompras/domain/constantes/valores_configurables.dart';
 import 'package:listadecompras/domain/valores/cantidad.dart';
 import 'package:listadecompras/domain/valores/categoria.dart';
 import 'package:listadecompras/domain/valores/dinero.dart';
@@ -358,28 +360,34 @@ void main() {
       expect(await items(lista), hasLength(1));
     });
 
-    test('pasa los pendientes a una lista nueva con el mismo nombre', () async {
-      final lista = await nuevaLista('Súper de la semana');
-      await agregar(lista, form('Pan'));
-      await agregar(lista, form('Leche', cantidad: '2'));
-      await agregar(lista, form('Café'));
-      final pan = (await items(lista)).first;
-      await casos.marcar(pan.id, marcado: true);
+    test(
+      'pasa los pendientes a una lista nueva con el nombre de hoy',
+      () async {
+        final lista = await nuevaLista('Súper de la semana');
+        await agregar(lista, form('Pan'));
+        await agregar(lista, form('Leche', cantidad: '2'));
+        await agregar(lista, form('Café'));
+        final pan = (await items(lista)).first;
+        await casos.marcar(pan.id, marcado: true);
 
-      final r = await casos.terminarCompra(
-        lista,
-        pasarPendientes: true,
-        esPro: false,
-      );
-      final nueva = (r as Exito<int?>).valor!;
-      expect((await repo.lista(nueva))!.nombre, 'Súper de la semana');
-      final pasados = await items(nueva);
-      expect(pasados.map((i) => i.nombre), ['Leche', 'Café']);
-      expect(pasados.first.cantidad, const Cantidad(2000));
-      expect(pasados.every((i) => !i.marcado), isTrue);
-      // La original queda archivada con todo.
-      expect(await items(lista), hasLength(3));
-    });
+        final r = await casos.terminarCompra(
+          lista,
+          pasarPendientes: true,
+          esPro: false,
+        );
+        final nueva = (r as Exito<int?>).valor!;
+        expect(
+          (await repo.lista(nueva))!.nombre,
+          Nombre.porDefectoLista(ahora),
+        );
+        final pasados = await items(nueva);
+        expect(pasados.map((i) => i.nombre), ['Leche', 'Café']);
+        expect(pasados.first.cantidad, const Cantidad(2000));
+        expect(pasados.every((i) => !i.marcado), isTrue);
+        // La original queda archivada con todo.
+        expect(await items(lista), hasLength(3));
+      },
+    );
 
     test(
       'RN-72 · por encima del límite no crea la lista y no archiva',
@@ -396,6 +404,61 @@ void main() {
         );
         expect(r, isA<Fallo<int?>>());
         expect((await repo.lista(listas.first))!.archivada, isFalse);
+      },
+    );
+
+    test(
+      'guarda los montos: cambiar precios no mueve la compra terminada',
+      () async {
+        final lista = await nuevaLista();
+        await agregar(
+          lista,
+          form('Leche', cantidad: '2', unidad: Unidad.litro),
+        );
+        await agregar(lista, form('Pan'));
+        await precioEnTienda('Leche', 3000, 1000, Unidad.litro, tienda: 'Maxi');
+        final leche = (await items(lista)).first;
+        await casos.marcar(leche.id, marcado: true);
+        await casos.terminarCompra(lista, pasarPendientes: false, esPro: false);
+
+        // Sube la leche y aparece precio para el pan.
+        await (bd.update(bd.precios))
+            .write(const PreciosCompanion(montoCentavos: Value(9000)));
+        await precioEnTienda('Pan', 1500, 1000, Unidad.unidad);
+
+        final guardados = await items(lista);
+        expect(guardados.first.costoEstimado, const Dinero(6000));
+        expect(guardados.first.tiendaEstimado, 'Maxi');
+        // El pan no tenía precio el día de la compra: sigue sin precio.
+        expect(guardados.last.costoEstimado, isNull);
+      },
+    );
+
+    test('la lista activa sí usa los precios de hoy', () async {
+      final lista = await nuevaLista();
+      await agregar(lista, form('Leche', unidad: Unidad.litro));
+      await precioEnTienda('Leche', 3000, 1000, Unidad.litro);
+      await (bd.update(bd.precios))
+          .write(const PreciosCompanion(montoCentavos: Value(3500)));
+      expect((await items(lista)).single.costoEstimado, const Dinero(3500));
+    });
+
+    test(
+      'base de datos v7 · las compras ya terminadas guardan los montos de hoy',
+      () async {
+        final lista = await nuevaLista();
+        await agregar(lista, form('Leche', unidad: Unidad.litro));
+        await precioEnTienda('Leche', 3000, 1000, Unidad.litro);
+        // Una compra archivada antes de la v7, sin montos guardados.
+        await (bd.update(bd.listas)..where((l) => l.id.equals(lista))).write(
+          const ListasCompanion(archivada: Value(true)),
+        );
+        expect((await items(lista)).single.costoEstimado, isNull);
+
+        await guardarMontosDeArchivadas(bd);
+        await (bd.update(bd.precios))
+            .write(const PreciosCompanion(montoCentavos: Value(5000)));
+        expect((await items(lista)).single.costoEstimado, const Dinero(3000));
       },
     );
 
@@ -569,32 +632,32 @@ void main() {
       expect(r, isA<Exito<ResultadoImportar>>());
     });
 
-    test(
-      'RN-75 · en gratis no importa si los productos nuevos no caben',
-      () async {
-        final nombres = [for (var i = 0; i < 19; i++) 'P$i'];
-        await casos.importarLista(recibida(nombres), esPro: true);
-        // 19 en el catálogo: cabe 1 nuevo (los que ya existen no cuentan).
-        final cabe = await casos.importarLista(
-          recibida(['P0', 'Nuevo']),
-          esPro: false,
-        );
-        expect(cabe, isA<Exito<ResultadoImportar>>());
-        final listas = await repo.contarListasActivas();
-        final noCabe = await casos.importarLista(
-          recibida(['Otro']),
-          combinarListaId: (cabe as Exito<ResultadoImportar>).valor.listaId,
-          esPro: false,
-        );
-        expect(
-          (noCabe as Fallo<ResultadoImportar>).mensaje,
-          CasosListas.avisoLimiteProductosImportar,
-        );
-        // Todo o nada: no se creó ni el producto ni otra lista.
-        expect(await repo.productoPorNombreNormalizado('otro'), isNull);
-        expect(await repo.contarListasActivas(), listas);
-      },
-    );
+    test('RN-75 · en gratis no importa si los productos nuevos no caben', () async {
+      final nombres = [
+        for (var i = 0; i < ValoresConfigurables.maxProductosGratis - 1; i++)
+          'P$i',
+      ];
+      await casos.importarLista(recibida(nombres), esPro: true);
+      // Uno menos que el límite: cabe 1 nuevo (los que ya existen no cuentan).
+      final cabe = await casos.importarLista(
+        recibida(['P0', 'Nuevo']),
+        esPro: false,
+      );
+      expect(cabe, isA<Exito<ResultadoImportar>>());
+      final listas = await repo.contarListasActivas();
+      final noCabe = await casos.importarLista(
+        recibida(['Otro']),
+        combinarListaId: (cabe as Exito<ResultadoImportar>).valor.listaId,
+        esPro: false,
+      );
+      expect(
+        (noCabe as Fallo<ResultadoImportar>).mensaje,
+        CasosListas.avisoLimiteProductosImportar,
+      );
+      // Todo o nada: no se creó ni el producto ni otra lista.
+      expect(await repo.productoPorNombreNormalizado('otro'), isNull);
+      expect(await repo.contarListasActivas(), listas);
+    });
   });
 
   group('RN-15 y RN-72 · terminar en el límite', () {

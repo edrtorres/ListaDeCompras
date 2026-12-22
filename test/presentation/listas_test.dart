@@ -420,7 +420,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Compra terminada. Los pendientes están aquí'),
+        find.text(
+          'Compra terminada. Lo que faltó está aquí, con los precios de hoy',
+        ),
         findsOneWidget,
       );
       expect(fila('Café'), findsOneWidget);

@@ -143,6 +143,9 @@ final class Textos {
       ? 'Shopping ${_mesesEn[fecha.month - 1]} ${fecha.day}'
       : 'Compra del ${fecha.day} ${_mesesEs[fecha.month - 1]}';
 
+  /// RN-92: mes abreviado ("dic" / "Dec").
+  String mesCorto(int mes) => (_en ? _mesesEn : _mesesEs)[mes - 1];
+
   static const _mesesEs = [
     'ene', 'feb', 'mar', 'abr', 'may', 'jun', //
     'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
@@ -219,6 +222,11 @@ final class Textos {
   String get limiteImportar => _t(
     'Alcanzaste el límite de listas. Combina con una existente o elimina una',
     'You reached the list limit. Combine with an existing list or delete one',
+  );
+
+  String get tituloPanelPro => _t(
+    'El resumen completo es de la versión Pro',
+    'The full summary is a Pro feature',
   );
 
   String get repetirPro => _t(

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../comun/borrar_deslizando.dart';
 import '../comun/boton_icono.dart';
 import '../comun/espacio_final.dart';
 import '../../app/dependencias.dart';
@@ -266,30 +267,11 @@ class _ContenidoState extends ConsumerState<_Contenido> {
     setState(() => _quitados.add(item.id));
     final casos = ref.read(casosListasProvider);
     casos.quitarProducto(item.id);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          // "Deshacer" solo con ícono (RN-86).
-          content: Row(
-            children: [
-              Expanded(child: Text('${item.nombre} quitado')),
-              IconButton(
-                tooltip: context.t.deshacer,
-                color: Theme.of(context).colorScheme.inversePrimary,
-                icon: const Icon(Icons.undo_rounded),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  casos.restaurarProducto(item);
-                },
-              ),
-            ],
-          ),
-          duration: const Duration(
-            seconds: ValoresConfigurables.segundosDeshacer,
-          ),
-        ),
-      );
+    mostrarDeshacer(
+      context,
+      texto: context.t.quitado(item.nombre),
+      onDeshacer: () => casos.restaurarProducto(item),
+    );
   }
 
   Future<void> _renombrar() async {
@@ -385,33 +367,10 @@ class _ContenidoState extends ConsumerState<_Contenido> {
       yaNoAlcanza: yaNoAlcanza,
     );
     if (_archivada) return fila;
-    final esquema = Theme.of(context).colorScheme;
-    return Dismissible(
+    return DeslizarParaBorrar(
       key: ValueKey('fila-${item.id}'),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => _quitar(item),
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 22),
-        decoration: BoxDecoration(
-          color: esquema.error,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.delete_outline_rounded, color: esquema.onError),
-            const SizedBox(width: 8),
-            Text(
-              context.t.quitar,
-              style: TextStyle(
-                color: esquema.onError,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
+      etiqueta: context.t.quitar,
+      onBorrar: () => _quitar(item),
       child: fila,
     );
   }

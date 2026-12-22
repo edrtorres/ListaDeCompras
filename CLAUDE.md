@@ -55,7 +55,8 @@ lib/
     tema/          colores.dart (paleta), tema_app.dart (TemaApp.claro, TemaApp.splash y la extensión ColoresApp)
     comun/         FondoApp, Tarjeta, EstadoVacio
     splash/        Splash animado 3D
-    inicio/        Contenedor con barra inferior: Listas, Catálogo, Ajustes
+    inicio/        Contenedor con barra inferior: Listas, Catálogo, Resumen, Ajustes
+    panel/         Pestaña Resumen (RN-90 a RN-97): pantalla_panel.dart y graficos.dart (cifras y barras animadas)
     listas/        Mis listas, lista abierta, agregar/editar producto
   app/             Raíz de composición: app.dart (MaterialApp) y dependencias.dart (providers)
 test/              domain/, data/, presentation/ (misma estructura que lib/)
@@ -95,10 +96,12 @@ Resumen de lo clave:
 - **RN-50 a RN-55 · Moneda y cálculo**: **un solo símbolo de moneda para toda la app, que el usuario escribe en Ajustes (1 a 4 caracteres, sin espacios ni números; "L" por defecto). Solo cambia el símbolo: no hay tasas de cambio ni conversiones, y siempre 2 decimales.** Los cálculos usan aritmética decimal exacta y se redondean una sola vez.
 - **RN-60 a RN-67 · Compartir por archivo**: JSON versionado sin comprimir, un solo archivo; máximo 150 productos y 100 KB; no lleva montos ni moneda; validar todo al recibir ("Este archivo no es una lista válida"); los precios de tienda no se comparten y la lista importada usa el catálogo local.
 - **RN-22, RN-34 y RN-38 · Presentación en el producto** (Edwin, 2026-12-21): la presentación (cantidad + unidad, "Huevos · 30 unidad") se pone al crear o editar el producto en el catálogo; un precio de tienda es **solo el monto** por esa presentación (la hoja del precio pide tienda y precio). En la lista solo se ofrecen unidades de la misma dimensión (lb/kg, litro/galón, unidad, paquete; paquete es dimensión propia). Al cambiar la presentación, los precios de la misma dimensión se recalculan y los de otra pasan al historial, con confirmación. Ya no existe el aviso de unidad. La base de datos v6 migra los datos (`data/base_datos/presentacion.dart`).
-- **RN-70 a RN-77 · Gratis y Pro** (Edwin, 2026-12-21): gratis permite 2 listas, 20 productos en el catálogo, 2 tiendas y el comparador "en un solo lugar"; importar sí. Pro quita los límites y desbloquea repetir (RN-76), compartir (RN-77) y el reparto con sus ajustes (RN-73). Las opciones de Pro se ven con la etiqueta "PRO" (`EtiquetaPro`, `TextoConPro`) y al tocarlas o llegar a un límite se abre `mostrarHojaPro` (`comun/pro.dart`) con "Pasarme a Pro" y "Ahora no"; los títulos viven en `EstadoPro`. Al bajar de Pro no se borra nada. **El historial de precios se guarda pero no tiene pantalla**: no prometerlo en la app ni en la ficha hasta hacerla.
+- **RN-70 a RN-77 · Gratis y Pro** (Edwin, 2026-12-21): gratis permite 2 listas, 50 productos en el catálogo (subió de 20 a 50 el 2026-12-21), 2 tiendas y el comparador "en un solo lugar"; importar sí. Pro quita los límites y desbloquea repetir (RN-76), compartir (RN-77) y el reparto con sus ajustes (RN-73). Las opciones de Pro se ven con la etiqueta "PRO" (`EtiquetaPro`, `TextoConPro`) y al tocarlas o llegar a un límite se abre `mostrarHojaPro` (`comun/pro.dart`) con "Pasarme a Pro" y "Ahora no"; los títulos viven en `EstadoPro`. Al bajar de Pro no se borra nada. **El historial de precios se guarda pero no tiene pantalla**: no prometerlo en la app ni en la ficha hasta hacerla.
 - **RN-56 · Idioma** (Edwin, 2026-12-21): español o inglés. Sin elección, el del teléfono: español si el teléfono está en español, inglés en cualquier otro idioma. En Ajustes, "Idioma" (Español / English) se guarda en la clave `idioma` y manda sobre el del teléfono. No se traducen los nombres que escribe el usuario ni cambia el formato del dinero. El nombre del ícono sale de `res/values/strings.xml` ("Shopping List") y `values-es` ("Lista de compras").
 - **RN-57 · Apariencia** (Edwin, 2026-12-21): modo claro y oscuro. Por defecto sigue el modo del teléfono (`ThemeMode.system`, cambia en vivo); en Ajustes, "Apariencia" (Automático / Claro / Oscuro) se guarda en la clave `apariencia`. `TemaApp.oscuro` y `ColoresApp.oscuro` salen de la misma construcción que el claro (`_Paleta` en `tema_app.dart`): fondo verde bosque (`Colores.bosque*`), tarjetas de cristal verde oscuro, hojas `hojaOscura`, texto `textoClaro`/`textoGrisClaro`, verde `verdeClaro` (ícono oscuro encima) y la misma lima. **Todo color nuevo necesita su versión oscura** y pasar 4.5:1 (prueba en `tema_test.dart`). El splash es siempre oscuro.
 - **RN-80 a RN-88 · Presupuesto y compra**: presupuesto opcional por lista, ingresado como el dinero que lleva el comprador e independiente de los precios; **la compra se hace tachando en la misma lista** (no hay pantalla de modo compra); avisa antes de pasarse pero nunca bloquea; **no hay precio pagado** (las cuentas usan el estimado de RN-25); deshacer durante 5 s; la pantalla no se apaga con una lista activa abierta.
+- **Borrar deslizando** (Edwin, 2026-12-21; RN-15, RN-37): deslizar a la izquierda borra una lista (Activas o Compradas) o un producto del catálogo, con "Deshacer" durante `segundosDeshacer` (`comun/borrar_deslizando.dart`: `DeslizarParaBorrar`, `borradosPendientesProvider`, `mostrarDeshacer`). Borrar una lista **nunca** borra productos del catálogo; un producto solo se borra desde el Catálogo y RN-37 lo impide si está en una lista activa. Ojo: en Mis listas, deslizar sobre una tarjeta borra; las pestañas se cambian tocándolas o deslizando fuera de las tarjetas.
+- **RN-90 a RN-97 · Resumen (panel)** (Edwin, 2026-12-21): cuarta pestaña con métricas calculadas en el dominio (`reglas/panel.dart`, `entidades/panel.dart`, `panelProvider`) a partir de las compras terminadas y los precios guardados: gasto del mes contra el anterior y gasto por mes (`mesesPanel`) gratis; gasto por categoría, precios que cambiaron (`maxCambiosPrecio`), tiendas que convienen y lo más comprado (`maxMasComprados`) con Pro (`EstadoPro.panelCompletoDisponible`). Todo es estimado con los precios (no hay precio pagado). Gráficos con un solo color del tema, descripción para TalkBack y sin animación con "reducir movimiento".
 
 ## 6. Diseño
 
@@ -134,13 +137,14 @@ Resumen de lo clave:
 | 6 | Moneda y ajustes | RN-50 a RN-55 | **Hecha en el código**, falta que Edwin la revise y apruebe |
 | 7 | Compartir por archivo JSON (WhatsApp) | RN-60 a RN-67 | **Hecha en el código**, falta que Edwin la revise y apruebe |
 | 8 | Versión Pro con Google Play Billing | RN-70 a RN-74 | **Hecha en el código**, falta que Edwin la revise y apruebe |
+| 8b | Resumen (panel) y borrar deslizando | RN-90 a RN-97, RN-15, RN-37 | **Hecha en el código** (2026-12-21), falta que Edwin la revise y apruebe |
 | 9 | Publicación: App Bundle firmado, política de privacidad, seguridad de los datos, ficha de la tienda, prueba cerrada | Políticas de Google Play | Pendiente |
 
 ### Qué tiene la Etapa 1
 
 - Proyecto creado con `flutter create --platforms android`.
 - `domain`: `ValoresConfigurables` (toda la tabla de RN-05), `Dinero` (RN-04, RN-32, RN-53), `Cantidad` (RN-21), enums `Unidad` (con su dimensión) y `Categoria` (en orden), `Moneda` (símbolo escrito por el usuario), y `Resultado`.
-- `data`: esquema Drift (hoy v4) con las tablas `Ajustes`, `Tiendas`, `Productos`, `Precios` (único por producto y tienda), `HistorialPrecios`, `Listas` (con presupuesto; la v4 quitó los campos de partes de enlace) e `ItemsLista` (con orden, marcado y precio pagado; el costo estimado se deriva de precios vigentes por tienda). Las llaves foráneas están activadas y el borrado en cascada sigue RN-30 y RN-37.
+- `data`: esquema Drift (hoy v7) con las tablas `Ajustes`, `Tiendas`, `Productos`, `Precios` (único por producto y tienda), `HistorialPrecios`, `Listas` (con presupuesto; la v4 quitó los campos de partes de enlace) e `ItemsLista` (con orden y marcado; el costo estimado se deriva de precios vigentes por tienda, y en una lista archivada es el costo guardado al terminar, RN-15). Las llaves foráneas están activadas y el borrado en cascada sigue RN-30 y RN-37.
 - `presentation`: tema claro de la app y tema oscuro del splash (ver sección 6), `FondoApp` menta con anillos, `Tarjeta` blanca, splash animado (bolsa en 3D, chips, tarjeta de presupuesto; espera a que abra la base de datos; se salta tocando; respeta "reducir movimiento") y `PantallaInicio` con barra inferior y estados vacíos. El botón "Nueva lista" solo muestra un aviso por ahora.
 - Android: ícono adaptativo vectorial con capa monocromática (`res/mipmap-anydpi/ic_launcher.xml`, `res/drawable/ic_launcher_*.xml`), arranque nativo **sin ícono** (pedido de Edwin: no debe verse otra pantalla antes del splash animado). Android 12+ obliga a mostrar su splash del sistema, así que en `values-v31/styles.xml` lleva un ícono transparente (`drawable/splash_vacio.xml`) y el verde `splash_medio`; en Android 8 a 11 `launch_background.xml` es solo el degradado del splash de Flutter. Nombre visible "Lista de compras". No se usan `flutter_launcher_icons` ni `flutter_native_splash` porque daban conflictos de versiones.
 - **Fuentes** (2026-12-19): `assets/fuentes/Inter.ttf` y `SpaceGrotesk.ttf` (variables, del repositorio oficial google/fonts) con sus licencias `OFL-*.txt`. Un solo archivo por familia basta: se comprobó que Flutter aplica `FontWeight` al eje de grosor. Space Grotesk en títulos y números grandes (display, headline, titleLarge; constantes en `tema/fuentes.dart`), Inter en lo demás. **La pantalla "Acerca de y créditos" debe mencionar las dos fuentes y su licencia OFL.**
@@ -157,18 +161,18 @@ Resumen de lo clave:
 - **Datos**: `RepositorioListasDrift` (listas, productos de lista, costos derivados de precios de tiendas activas y usos para sugerencias) y `RepositorioAjustesDrift` (solo lee la moneda; Ajustes llega en la Etapa 6).
 - **Pantallas**: Mis listas (tarjetas con progreso y total, sección "Compras terminadas"), lista abierta (resumen, categorías, casillas de 48 px, arrastrar para ordenar, menú: cambiar nombre, compartir, terminar compra, eliminar), agregar/editar producto (compras frecuentes, cantidad con − y +, chips de unidad y categoría; sin campo de precio). Las listas archivadas se abren solo para leer.
 - `esProProvider` devuelve siempre `false` hasta la Etapa 8.
-- 98 pruebas que pasan (hoy 193).
+- 98 pruebas que pasan (hoy 252).
 
-### Decisiones de la Etapa 2 que Edwin debe aprobar
+### Decisiones de la Etapa 2 (resueltas por Edwin el 2026-12-21)
 
-Las reglas no las cubren. Se implementaron así y hay que pasarlas a `docs/reglas-de-negocio.md` (y al documento publicado) cuando Edwin las apruebe:
+Ya están en `docs/reglas-de-negocio.md`:
 
-1. **RN-15**: la lista nueva con los pendientes lleva **el mismo nombre** que la terminada, y cada producto conserva cantidad, unidad, categoría y orden.
-2. **RN-12**: mensaje al crear una lista en el límite: "La versión gratis permite 3 listas activas. Termina o elimina una para crear otra" (la regla solo tenía el texto para importar).
-3. **RN-23**: la categoría elegida en la lista no cambia la del catálogo. Un producto nuevo entra al catálogo con la categoría y la unidad elegidas.
-4. **RN-27**: "más agregados" cuenta filas de listas (sumar a una fila existente no cuenta otra vez). Empates: el más reciente y luego el nombre.
-5. **Problema en RN-34/RN-36**: paquete y unidad son de la misma dimensión y se comparan 1 a 1 (un paquete de 10 tortillas "vale" lo mismo que 1 tortilla). Afecta RN-25 ahora y el comparador después. Propuesta: tratar paquete como dimensión propia (solo se compara con paquete). **Resuelta el 2026-12-21** con la presentación en el producto: paquete es una dimensión propia.
-6. **Diseño**: no se pusieron la etiqueta "En curso"/"Sábado" de las tarjetas ni el botón de buscar de "Mis listas" (no hay regla); Los chips elegidos y el "+" usan verde intenso (en el diseño eran lima), según la paleta clara.
+1. **RN-15**: la lista nueva con los pendientes lleva el **nombre por defecto de hoy** (no el de la terminada) y los productos pendientes con su cantidad, unidad y orden; usa los precios de hoy y la app lo avisa: "Compra terminada. Lo que faltó está aquí, con los precios de hoy".
+2. **RN-12**: mensaje al crear una lista en el límite: "La versión gratis permite 2 listas activas. Termina o elimina una para crear otra". Aprobada como está.
+3. RN-23: ya no aplica (la categoría sale siempre del catálogo).
+4. **RN-27**: "más agregados" cuenta filas de listas (sumar a una fila existente no cuenta otra vez). Empates: el más reciente y luego el nombre. Aprobada como está.
+5. Paquete como dimensión propia: resuelta con la presentación en el producto.
+6. **Diseño**: sin la etiqueta "En curso"/"Sábado" en las tarjetas ni el botón de buscar en "Mis listas"; chips elegidos y "+" en verde intenso/lima según la paleta clara. Aprobada como está.
 
 ### Revisión de lógica y reglas (2026-12-20)
 
@@ -188,7 +192,7 @@ Quedó pendiente (necesita decisión o permiso de Edwin):
 2. ~~RN-84 desde la lista normal~~: ya no aplica; no hay modo compra ni precio pagado (2026-12-20).
 3. **Pantalla "Acerca de y créditos"** (fuentes OFL): no existe todavía.
 4. ~~Decisión 5 (paquete = unidad)~~: resuelta el 2026-12-21 (paquete es dimensión propia).
-5. **Listas archivadas**: su total se recalcula con los precios de hoy, no con los del día de la compra. ¿Guardar el total al archivar?
+5. ~~Listas archivadas~~: resuelto el 2026-12-21 (Edwin: "los totales de compras cerradas no se mueven"). Al archivar, `archivarLista` guarda el costo y la tienda de cada producto (`costoGuardadoCentavos`, `tiendaGuardada`; `data/base_datos/montos_guardados.dart`) y una lista archivada muestra esos montos. La base de datos v7 los llenó para las compras ya terminadas.
 6. **Editar un producto que se junta con otro** (misma unidad): la fila que queda pierde el marcado y el precio pagado de la otra.
 7. ~~Capas~~: resuelto el 2026-12-21. Las pantallas usan la interfaz `ServicioCompraPro` del dominio (`domain/repositorios/servicio_compra_pro.dart`); `ServicioFacturacion` de `data` la implementa. Ninguna pantalla importa `data`.
 

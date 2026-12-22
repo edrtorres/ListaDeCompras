@@ -12,6 +12,9 @@ import '../../domain/valores/categoria.dart';
 import '../../domain/valores/nombre.dart';
 import '../../domain/reglas/estado_pro.dart';
 import '../../domain/reglas/guia.dart';
+import '../../domain/casos_de_uso/casos_catalogo.dart';
+import '../../domain/entidades/producto.dart';
+import '../comun/borrar_deslizando.dart';
 import '../comun/boton_icono.dart';
 import '../comun/dialogos.dart';
 import '../comun/pro.dart';
@@ -40,6 +43,35 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
   Categoria? _categoria;
 
   Future<void> _nuevaTienda() => crearTiendaNueva(context, ref);
+
+  static String _clave(Producto producto) => 'producto-${producto.id}';
+
+  /// RN-37: un producto que está en una lista activa no se borra: la fila
+  /// vuelve a su lugar y se dice en qué listas está.
+  Future<bool> _puedeBorrar(Producto producto) async {
+    final listas = await ref
+        .read(casosCatalogoProvider)
+        .listasQueImpidenBorrar(producto.id);
+    if (listas.isEmpty) return true;
+    if (mounted) {
+      mostrarAviso(context, CasosCatalogo.avisoProductoEnListas(listas));
+    }
+    return false;
+  }
+
+  /// RN-37: borra el producto (con sus precios) después del tiempo de
+  /// "Deshacer".
+  void _borrar(Producto producto) {
+    final pendientes = ref.read(borradosPendientesProvider.notifier);
+    final casos = ref.read(casosCatalogoProvider);
+    final clave = _clave(producto);
+    pendientes.programar(clave, () => casos.borrarProducto(producto.id));
+    mostrarDeshacer(
+      context,
+      texto: context.t.productoBorrado(producto.nombre),
+      onDeshacer: () => pendientes.deshacer(clave),
+    );
+  }
 
   /// RN-72: en la versión gratis el usuario elige qué tiendas quedan
   /// activas (hasta `MAX_TIENDAS_GRATIS`); las inactivas conservan sus
@@ -281,10 +313,14 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                     mensaje: error.toString(),
                   ),
                   data: (lista) {
+                    // RN-37: los que se están borrando ya no se ven.
+                    final pendientes = ref.watch(borradosPendientesProvider);
                     final filtrados = BusquedaCatalogo.filtrar(lista, _busqueda)
                         .where(
                           (p) =>
-                              _categoria == null || p.categoria == _categoria,
+                              (_categoria == null ||
+                                  p.categoria == _categoria) &&
+                              !pendientes.contains(_clave(p)),
                         )
                         .toList();
                     final buscado = _busqueda.trim();
@@ -326,54 +362,68 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                         final producto = filtrados[indice];
                         final tarjeta = EntradaAnimada(
                           retraso: EntradaAnimada.escalonado(indice),
-                          child: Tarjeta(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => PantallaProductoCatalogo(
-                                  productoId: producto.id,
-                                ),
-                              ),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-                            child: Row(
-                              children: [
-                                InsigniaCategoria(
-                                  categoria: producto.categoria,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        producto.nombre,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        producto.categoria.etiqueta,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
+                          // RN-37: deslizar hacia la izquierda borra, con
+                          // "Deshacer"; si está en una lista activa, vuelve.
+                          child: DeslizarParaBorrar(
+                            key: ValueKey('borrar-producto-${producto.id}'),
+                            etiqueta: context.t.borrar,
+                            radio: 24,
+                            puedeBorrar: () => _puedeBorrar(producto),
+                            onBorrar: () => _borrar(producto),
+                            child: Tarjeta(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => PantallaProductoCatalogo(
+                                    productoId: producto.id,
                                   ),
                                 ),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ],
+                              ),
+                              padding: const EdgeInsets.fromLTRB(
+                                12,
+                                12,
+                                10,
+                                12,
+                              ),
+                              child: Row(
+                                children: [
+                                  InsigniaCategoria(
+                                    categoria: producto.categoria,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          producto.nombre,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          producto.categoria.etiqueta,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );

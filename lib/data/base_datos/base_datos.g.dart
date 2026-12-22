@@ -2558,6 +2558,27 @@ class $ItemsListaTable extends ItemsLista
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _costoGuardadoCentavosMeta =
+      const VerificationMeta('costoGuardadoCentavos');
+  @override
+  late final GeneratedColumn<int> costoGuardadoCentavos = GeneratedColumn<int>(
+    'costo_guardado_centavos',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tiendaGuardadaMeta = const VerificationMeta(
+    'tiendaGuardada',
+  );
+  @override
+  late final GeneratedColumn<String> tiendaGuardada = GeneratedColumn<String>(
+    'tienda_guardada',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2570,6 +2591,8 @@ class $ItemsListaTable extends ItemsLista
     orden,
     marcado,
     agregadoEn,
+    costoGuardadoCentavos,
+    tiendaGuardada,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2644,6 +2667,24 @@ class $ItemsListaTable extends ItemsLista
     } else if (isInserting) {
       context.missing(_agregadoEnMeta);
     }
+    if (data.containsKey('costo_guardado_centavos')) {
+      context.handle(
+        _costoGuardadoCentavosMeta,
+        costoGuardadoCentavos.isAcceptableOrUnknown(
+          data['costo_guardado_centavos']!,
+          _costoGuardadoCentavosMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tienda_guardada')) {
+      context.handle(
+        _tiendaGuardadaMeta,
+        tiendaGuardada.isAcceptableOrUnknown(
+          data['tienda_guardada']!,
+          _tiendaGuardadaMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2697,6 +2738,14 @@ class $ItemsListaTable extends ItemsLista
         DriftSqlType.dateTime,
         data['${effectivePrefix}agregado_en'],
       )!,
+      costoGuardadoCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}costo_guardado_centavos'],
+      ),
+      tiendaGuardada: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tienda_guardada'],
+      ),
     );
   }
 
@@ -2726,6 +2775,11 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
   final int orden;
   final bool marcado;
   final DateTime agregadoEn;
+
+  /// RN-15: costo y tienda guardados al terminar la compra. Una lista
+  /// archivada muestra estos montos, no los de los precios de hoy.
+  final int? costoGuardadoCentavos;
+  final String? tiendaGuardada;
   const ItemListaFila({
     required this.id,
     required this.listaId,
@@ -2737,6 +2791,8 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     required this.orden,
     required this.marcado,
     required this.agregadoEn,
+    this.costoGuardadoCentavos,
+    this.tiendaGuardada,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2761,6 +2817,12 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     map['orden'] = Variable<int>(orden);
     map['marcado'] = Variable<bool>(marcado);
     map['agregado_en'] = Variable<DateTime>(agregadoEn);
+    if (!nullToAbsent || costoGuardadoCentavos != null) {
+      map['costo_guardado_centavos'] = Variable<int>(costoGuardadoCentavos);
+    }
+    if (!nullToAbsent || tiendaGuardada != null) {
+      map['tienda_guardada'] = Variable<String>(tiendaGuardada);
+    }
     return map;
   }
 
@@ -2778,6 +2840,12 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
       orden: Value(orden),
       marcado: Value(marcado),
       agregadoEn: Value(agregadoEn),
+      costoGuardadoCentavos: costoGuardadoCentavos == null && nullToAbsent
+          ? const Value.absent()
+          : Value(costoGuardadoCentavos),
+      tiendaGuardada: tiendaGuardada == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tiendaGuardada),
     );
   }
 
@@ -2801,6 +2869,10 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
       orden: serializer.fromJson<int>(json['orden']),
       marcado: serializer.fromJson<bool>(json['marcado']),
       agregadoEn: serializer.fromJson<DateTime>(json['agregadoEn']),
+      costoGuardadoCentavos: serializer.fromJson<int?>(
+        json['costoGuardadoCentavos'],
+      ),
+      tiendaGuardada: serializer.fromJson<String?>(json['tiendaGuardada']),
     );
   }
   @override
@@ -2821,6 +2893,8 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
       'orden': serializer.toJson<int>(orden),
       'marcado': serializer.toJson<bool>(marcado),
       'agregadoEn': serializer.toJson<DateTime>(agregadoEn),
+      'costoGuardadoCentavos': serializer.toJson<int?>(costoGuardadoCentavos),
+      'tiendaGuardada': serializer.toJson<String?>(tiendaGuardada),
     };
   }
 
@@ -2835,6 +2909,8 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     int? orden,
     bool? marcado,
     DateTime? agregadoEn,
+    Value<int?> costoGuardadoCentavos = const Value.absent(),
+    Value<String?> tiendaGuardada = const Value.absent(),
   }) => ItemListaFila(
     id: id ?? this.id,
     listaId: listaId ?? this.listaId,
@@ -2846,6 +2922,12 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     orden: orden ?? this.orden,
     marcado: marcado ?? this.marcado,
     agregadoEn: agregadoEn ?? this.agregadoEn,
+    costoGuardadoCentavos: costoGuardadoCentavos.present
+        ? costoGuardadoCentavos.value
+        : this.costoGuardadoCentavos,
+    tiendaGuardada: tiendaGuardada.present
+        ? tiendaGuardada.value
+        : this.tiendaGuardada,
   );
   ItemListaFila copyWithCompanion(ItemsListaCompanion data) {
     return ItemListaFila(
@@ -2867,6 +2949,12 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
       agregadoEn: data.agregadoEn.present
           ? data.agregadoEn.value
           : this.agregadoEn,
+      costoGuardadoCentavos: data.costoGuardadoCentavos.present
+          ? data.costoGuardadoCentavos.value
+          : this.costoGuardadoCentavos,
+      tiendaGuardada: data.tiendaGuardada.present
+          ? data.tiendaGuardada.value
+          : this.tiendaGuardada,
     );
   }
 
@@ -2882,7 +2970,9 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
           ..write('categoria: $categoria, ')
           ..write('orden: $orden, ')
           ..write('marcado: $marcado, ')
-          ..write('agregadoEn: $agregadoEn')
+          ..write('agregadoEn: $agregadoEn, ')
+          ..write('costoGuardadoCentavos: $costoGuardadoCentavos, ')
+          ..write('tiendaGuardada: $tiendaGuardada')
           ..write(')'))
         .toString();
   }
@@ -2899,6 +2989,8 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
     orden,
     marcado,
     agregadoEn,
+    costoGuardadoCentavos,
+    tiendaGuardada,
   );
   @override
   bool operator ==(Object other) =>
@@ -2913,7 +3005,9 @@ class ItemListaFila extends DataClass implements Insertable<ItemListaFila> {
           other.categoria == this.categoria &&
           other.orden == this.orden &&
           other.marcado == this.marcado &&
-          other.agregadoEn == this.agregadoEn);
+          other.agregadoEn == this.agregadoEn &&
+          other.costoGuardadoCentavos == this.costoGuardadoCentavos &&
+          other.tiendaGuardada == this.tiendaGuardada);
 }
 
 class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
@@ -2927,6 +3021,8 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
   final Value<int> orden;
   final Value<bool> marcado;
   final Value<DateTime> agregadoEn;
+  final Value<int?> costoGuardadoCentavos;
+  final Value<String?> tiendaGuardada;
   const ItemsListaCompanion({
     this.id = const Value.absent(),
     this.listaId = const Value.absent(),
@@ -2938,6 +3034,8 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     this.orden = const Value.absent(),
     this.marcado = const Value.absent(),
     this.agregadoEn = const Value.absent(),
+    this.costoGuardadoCentavos = const Value.absent(),
+    this.tiendaGuardada = const Value.absent(),
   });
   ItemsListaCompanion.insert({
     this.id = const Value.absent(),
@@ -2950,6 +3048,8 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     required int orden,
     this.marcado = const Value.absent(),
     required DateTime agregadoEn,
+    this.costoGuardadoCentavos = const Value.absent(),
+    this.tiendaGuardada = const Value.absent(),
   }) : listaId = Value(listaId),
        nombreProducto = Value(nombreProducto),
        cantidadMilesimas = Value(cantidadMilesimas),
@@ -2968,6 +3068,8 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     Expression<int>? orden,
     Expression<bool>? marcado,
     Expression<DateTime>? agregadoEn,
+    Expression<int>? costoGuardadoCentavos,
+    Expression<String>? tiendaGuardada,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2980,6 +3082,9 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
       if (orden != null) 'orden': orden,
       if (marcado != null) 'marcado': marcado,
       if (agregadoEn != null) 'agregado_en': agregadoEn,
+      if (costoGuardadoCentavos != null)
+        'costo_guardado_centavos': costoGuardadoCentavos,
+      if (tiendaGuardada != null) 'tienda_guardada': tiendaGuardada,
     });
   }
 
@@ -2994,6 +3099,8 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     Value<int>? orden,
     Value<bool>? marcado,
     Value<DateTime>? agregadoEn,
+    Value<int?>? costoGuardadoCentavos,
+    Value<String?>? tiendaGuardada,
   }) {
     return ItemsListaCompanion(
       id: id ?? this.id,
@@ -3006,6 +3113,9 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
       orden: orden ?? this.orden,
       marcado: marcado ?? this.marcado,
       agregadoEn: agregadoEn ?? this.agregadoEn,
+      costoGuardadoCentavos:
+          costoGuardadoCentavos ?? this.costoGuardadoCentavos,
+      tiendaGuardada: tiendaGuardada ?? this.tiendaGuardada,
     );
   }
 
@@ -3046,6 +3156,14 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
     if (agregadoEn.present) {
       map['agregado_en'] = Variable<DateTime>(agregadoEn.value);
     }
+    if (costoGuardadoCentavos.present) {
+      map['costo_guardado_centavos'] = Variable<int>(
+        costoGuardadoCentavos.value,
+      );
+    }
+    if (tiendaGuardada.present) {
+      map['tienda_guardada'] = Variable<String>(tiendaGuardada.value);
+    }
     return map;
   }
 
@@ -3061,7 +3179,9 @@ class ItemsListaCompanion extends UpdateCompanion<ItemListaFila> {
           ..write('categoria: $categoria, ')
           ..write('orden: $orden, ')
           ..write('marcado: $marcado, ')
-          ..write('agregadoEn: $agregadoEn')
+          ..write('agregadoEn: $agregadoEn, ')
+          ..write('costoGuardadoCentavos: $costoGuardadoCentavos, ')
+          ..write('tiendaGuardada: $tiendaGuardada')
           ..write(')'))
         .toString();
   }
@@ -5792,6 +5912,8 @@ typedef $$ItemsListaTableCreateCompanionBuilder = ItemsListaCompanion Function({
   required int orden,
   Value<bool> marcado,
   required DateTime agregadoEn,
+  Value<int?> costoGuardadoCentavos,
+  Value<String?> tiendaGuardada,
 });
 typedef $$ItemsListaTableUpdateCompanionBuilder = ItemsListaCompanion Function({
   Value<int> id,
@@ -5804,6 +5926,8 @@ typedef $$ItemsListaTableUpdateCompanionBuilder = ItemsListaCompanion Function({
   Value<int> orden,
   Value<bool> marcado,
   Value<DateTime> agregadoEn,
+  Value<int?> costoGuardadoCentavos,
+  Value<String?> tiendaGuardada,
 });
 
 final class $$ItemsListaTableReferences
@@ -5893,6 +6017,16 @@ class $$ItemsListaTableFilterComposer
 
   ColumnFilters<DateTime> get agregadoEn => $composableBuilder(
     column: $table.agregadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get costoGuardadoCentavos => $composableBuilder(
+    column: $table.costoGuardadoCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tiendaGuardada => $composableBuilder(
+    column: $table.tiendaGuardada,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5992,6 +6126,16 @@ class $$ItemsListaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get costoGuardadoCentavos => $composableBuilder(
+    column: $table.costoGuardadoCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tiendaGuardada => $composableBuilder(
+    column: $table.tiendaGuardada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ListasTableOrderingComposer get listaId {
     final $$ListasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6075,6 +6219,16 @@ class $$ItemsListaTableAnnotationComposer
 
   GeneratedColumn<DateTime> get agregadoEn => $composableBuilder(
     column: $table.agregadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get costoGuardadoCentavos => $composableBuilder(
+    column: $table.costoGuardadoCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tiendaGuardada => $composableBuilder(
+    column: $table.tiendaGuardada,
     builder: (column) => column,
   );
 
@@ -6163,6 +6317,8 @@ class $$ItemsListaTableTableManager
                 Value<int> orden = const Value.absent(),
                 Value<bool> marcado = const Value.absent(),
                 Value<DateTime> agregadoEn = const Value.absent(),
+                Value<int?> costoGuardadoCentavos = const Value.absent(),
+                Value<String?> tiendaGuardada = const Value.absent(),
               }) => ItemsListaCompanion(
                 id: id,
                 listaId: listaId,
@@ -6174,6 +6330,8 @@ class $$ItemsListaTableTableManager
                 orden: orden,
                 marcado: marcado,
                 agregadoEn: agregadoEn,
+                costoGuardadoCentavos: costoGuardadoCentavos,
+                tiendaGuardada: tiendaGuardada,
               ),
           createCompanionCallback:
               ({
@@ -6187,6 +6345,8 @@ class $$ItemsListaTableTableManager
                 required int orden,
                 Value<bool> marcado = const Value.absent(),
                 required DateTime agregadoEn,
+                Value<int?> costoGuardadoCentavos = const Value.absent(),
+                Value<String?> tiendaGuardada = const Value.absent(),
               }) => ItemsListaCompanion.insert(
                 id: id,
                 listaId: listaId,
@@ -6198,6 +6358,8 @@ class $$ItemsListaTableTableManager
                 orden: orden,
                 marcado: marcado,
                 agregadoEn: agregadoEn,
+                costoGuardadoCentavos: costoGuardadoCentavos,
+                tiendaGuardada: tiendaGuardada,
               ),
           withReferenceMapper: (p0) => p0
               .map(

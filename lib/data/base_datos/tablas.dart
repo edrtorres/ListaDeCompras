@@ -113,6 +113,11 @@ class ItemsLista extends Table {
   IntColumn get orden => integer()();
   BoolColumn get marcado => boolean().withDefault(const Constant(false))();
   DateTimeColumn get agregadoEn => dateTime()();
+
+  /// RN-15: costo y tienda guardados al terminar la compra. Una lista
+  /// archivada muestra estos montos, no los de los precios de hoy.
+  IntColumn get costoGuardadoCentavos => integer().nullable()();
+  TextColumn get tiendaGuardada => text().nullable()();
 }
 
 /// Resumen del modo compra que queda en el historial local (RN-88).

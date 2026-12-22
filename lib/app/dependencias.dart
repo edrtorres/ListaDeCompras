@@ -14,6 +14,8 @@ import '../domain/casos_de_uso/casos_comparador.dart';
 import '../domain/casos_de_uso/casos_ajustes.dart';
 import '../domain/casos_de_uso/casos_listas.dart';
 import '../domain/entidades/lista.dart';
+import '../domain/entidades/panel.dart';
+import '../domain/reglas/panel.dart';
 import '../domain/repositorios/repositorio_ajustes.dart';
 import '../domain/repositorios/repositorio_archivos.dart';
 import '../domain/repositorios/repositorio_catalogo.dart';
@@ -181,6 +183,25 @@ final diasPrecioViejoProvider = StreamProvider<int>(
 final ahorroMinimoProvider = StreamProvider<int>(
   (ref) => ref.watch(repositorioAjustesProvider).observarAhorroMinimoRepartir(),
 );
+
+/// La hora actual. Las pruebas la fijan.
+final relojProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// RN-94 y RN-95: precios vigentes y anteriores para la pestaña Resumen.
+final preciosPanelProvider = StreamProvider<PreciosPanel>(
+  (ref) => ref.watch(repositorioCatalogoProvider).observarPreciosPanel(),
+);
+
+/// RN-90 a RN-96: las métricas de la pestaña Resumen (null mientras cargan).
+final panelProvider = Provider<DatosPanel?>((ref) {
+  final listas = ref.watch(listasProvider).value;
+  if (listas == null) return null;
+  return PanelReglas.calcular(
+    listas: listas,
+    precios: ref.watch(preciosPanelProvider).value ?? PreciosPanel.vacio,
+    hoy: ref.watch(relojProvider)(),
+  );
+});
 
 final maxTiendasRepartirProvider = StreamProvider<int>(
   (ref) => ref.watch(repositorioAjustesProvider).observarMaxTiendasRepartir(),

@@ -7,6 +7,7 @@ import 'package:listadecompras/data/repositorios/repositorio_listas_drift.dart';
 import 'package:listadecompras/domain/casos_de_uso/casos_listas.dart';
 import 'package:listadecompras/domain/casos_de_uso/casos_catalogo.dart';
 import 'package:listadecompras/domain/comun/resultado.dart';
+import 'package:listadecompras/domain/constantes/valores_configurables.dart';
 import 'package:listadecompras/domain/valores/categoria.dart';
 import 'package:listadecompras/domain/valores/unidad.dart';
 
@@ -80,6 +81,38 @@ void main() {
 
       await casos.ajustarTiendasAlEstadoPro(esPro: true);
       expect(await activas(), {'Antorcha', 'Bodega', 'Colonia'});
+    });
+  });
+
+  group('RN-94 y RN-95 · Precios para el Resumen', () {
+    test('vigentes de tiendas activas y el anterior de cada uno', () async {
+      final maxi = await tienda('Maxi');
+      final colonia = await tienda('Colonia');
+      final arroz = (await casos.crearProducto(
+        nombre: 'Arroz',
+        categoria: Categoria.granosYDespensa,
+        unidad: Unidad.lb,
+        esPro: true,
+      ) as Exito<int>).valor;
+      await casos.guardarPrecio(productoId: arroz, tiendaId: maxi, monto: '20');
+      await casos.guardarPrecio(productoId: arroz, tiendaId: maxi, monto: '25');
+      await casos.guardarPrecio(
+        productoId: arroz,
+        tiendaId: colonia,
+        monto: '22',
+      );
+
+      final datos = await repo.observarPreciosPanel().first;
+      expect(datos.vigentes, hasLength(2));
+      final cambio = datos.conAnterior.single;
+      expect(cambio.productoNombre, 'Arroz');
+      expect(cambio.actual.tiendaNombre, 'Maxi');
+      expect(cambio.actual.montoCentavos, 2500);
+      expect(cambio.anterior.montoCentavos, 2000);
+
+      // Una tienda inactiva no entra.
+      await repo.ponerTiendaActiva(colonia, false);
+      expect((await repo.observarPreciosPanel().first).vigentes, hasLength(1));
     });
   });
 
@@ -199,36 +232,39 @@ void main() {
   });
 
   group('RN-75 · Catálogo en la versión gratis', () {
-    test('permite hasta 20 productos; Pro no tiene límite', () async {
-      for (var i = 0; i < 20; i++) {
-        expect(
-          await casos.crearProducto(
-            nombre: 'P$i',
-            categoria: Categoria.otros,
-            unidad: Unidad.unidad,
-            esPro: false,
-          ),
-          isA<Exito<int>>(),
-        );
-      }
-      expect(await casos.puedeCrearProducto(esPro: false), isFalse);
-      final r = await casos.crearProducto(
-        nombre: 'Otro',
-        categoria: Categoria.otros,
-        unidad: Unidad.unidad,
-        esPro: false,
-      );
-      expect((r as Fallo<int>).mensaje, CasosCatalogo.avisoLimiteProductos);
-      expect(
-        await casos.crearProducto(
+    test(
+      'permite hasta MAX_PRODUCTOS_GRATIS productos; Pro no tiene límite',
+      () async {
+        for (var i = 0; i < ValoresConfigurables.maxProductosGratis; i++) {
+          expect(
+            await casos.crearProducto(
+              nombre: 'P$i',
+              categoria: Categoria.otros,
+              unidad: Unidad.unidad,
+              esPro: false,
+            ),
+            isA<Exito<int>>(),
+          );
+        }
+        expect(await casos.puedeCrearProducto(esPro: false), isFalse);
+        final r = await casos.crearProducto(
           nombre: 'Otro',
           categoria: Categoria.otros,
           unidad: Unidad.unidad,
-          esPro: true,
-        ),
-        isA<Exito<int>>(),
-      );
-    });
+          esPro: false,
+        );
+        expect((r as Fallo<int>).mensaje, CasosCatalogo.avisoLimiteProductos);
+        expect(
+          await casos.crearProducto(
+            nombre: 'Otro',
+            categoria: Categoria.otros,
+            unidad: Unidad.unidad,
+            esPro: true,
+          ),
+          isA<Exito<int>>(),
+        );
+      },
+    );
   });
 
   group('RN-34 y RN-38 · Presentación del producto', () {

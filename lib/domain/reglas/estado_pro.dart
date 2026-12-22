@@ -23,6 +23,9 @@ abstract final class EstadoPro {
   /// RN-77: enviar una lista como archivo. Importar sí se puede en gratis.
   static bool compartirDisponible({required bool esPro}) => esPro;
 
+  /// RN-93 a RN-97: las métricas de Pro de la pestaña Resumen.
+  static bool panelCompletoDisponible({required bool esPro}) => esPro;
+
   /// Texto de lo que incluye la versión gratis (tabla Gratis y Pro).
   static String get resumenGratis => Textos.actual.resumenGratis;
 
@@ -33,6 +36,7 @@ abstract final class EstadoPro {
   static String get tituloRepetir => Textos.actual.repetirPro;
   static String get tituloCompartir => Textos.actual.tituloCompartir;
   static String get tituloReparto => Textos.actual.tituloRepartir;
+  static String get tituloPanel => Textos.actual.tituloPanelPro;
 
   /// Texto de lo que suma Pro (tabla Gratis y Pro).
   static String get resumenPro => Textos.actual.resumenPro;

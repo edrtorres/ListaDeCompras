@@ -1,3 +1,4 @@
+import '../entidades/panel.dart';
 import '../entidades/producto.dart';
 import '../entidades/tienda.dart';
 import '../valores/categoria.dart';
@@ -56,6 +57,10 @@ abstract interface class RepositorioCatalogo {
 
   /// RN-17: cuántos precios vigentes hay en total.
   Stream<int> observarCantidadPrecios();
+
+  /// RN-94 y RN-95: precios vigentes de las tiendas activas y, para cada
+  /// uno con historial, el anterior más reciente.
+  Stream<PreciosPanel> observarPreciosPanel();
 
   /// RN-72: cuántos precios vigentes tiene cada tienda (id → cantidad).
   Future<Map<int, int>> contarPreciosPorTienda();

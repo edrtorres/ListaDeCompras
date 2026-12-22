@@ -3,13 +3,13 @@ import 'package:drift/drift.dart';
 import '../../domain/entidades/item_lista.dart';
 import '../../domain/entidades/lista.dart';
 import '../../domain/entidades/producto.dart';
-import '../../domain/reglas/calculo_precios.dart';
 import '../../domain/repositorios/repositorio_listas.dart';
 import '../../domain/valores/cantidad.dart';
 import '../../domain/valores/categoria.dart';
 import '../../domain/valores/dinero.dart';
 import '../../domain/valores/unidad.dart';
 import '../base_datos/base_datos.dart';
+import '../base_datos/montos_guardados.dart';
 
 /// [RepositorioListas] sobre la base de datos SQLite del teléfono (RN-01).
 final class RepositorioListasDrift implements RepositorioListas {
@@ -123,12 +123,16 @@ final class RepositorioListasDrift implements RepositorioListas {
 
   @override
   Future<void> archivarLista(int id, DateTime archivadaEn) =>
-      (_bd.update(_bd.listas)..where((l) => l.id.equals(id))).write(
-        ListasCompanion(
-          archivada: const Value(true),
-          archivadaEn: Value(archivadaEn),
-        ),
-      );
+      _bd.transaction(() async {
+        // RN-15: la compra terminada guarda sus montos de hoy.
+        await guardarMontos(_bd, id);
+        await (_bd.update(_bd.listas)..where((l) => l.id.equals(id))).write(
+          ListasCompanion(
+            archivada: const Value(true),
+            archivadaEn: Value(archivadaEn),
+          ),
+        );
+      });
 
   @override
   Future<void> actualizarPresupuesto(int id, Dinero? presupuesto) =>
@@ -266,7 +270,7 @@ final class RepositorioListasDrift implements RepositorioListas {
 
   @override
   Future<List<PrecioCatalogo>> preciosActivosDe(int productoId) async =>
-      (await _preciosActivos({productoId}))[productoId] ?? const [];
+      (await preciosActivos(_bd, {productoId}))[productoId] ?? const [];
 
   @override
   Future<Unidad?> ultimaUnidadUsada(int productoId) async {
@@ -329,7 +333,7 @@ final class RepositorioListasDrift implements RepositorioListas {
 
   static ItemLista _aItem(
     ItemListaFila f, {
-    required PrecioCatalogo? precio,
+    required (Dinero, String?)? costo,
     Unidad? unidadProducto,
   }) => ItemLista(
     id: f.id,
@@ -342,14 +346,8 @@ final class RepositorioListasDrift implements RepositorioListas {
     orden: f.orden,
     marcado: f.marcado,
     agregadoEn: f.agregadoEn,
-    costoEstimado: precio == null
-        ? null
-        : CalculoPrecios.costoCatalogo(
-            precio,
-            f.unidad,
-            Cantidad(f.cantidadMilesimas),
-          ),
-    tiendaEstimado: precio?.tiendaNombre,
+    costoEstimado: costo?.$1,
+    tiendaEstimado: costo?.$2,
     unidadProducto: unidadProducto,
   );
 
@@ -357,7 +355,16 @@ final class RepositorioListasDrift implements RepositorioListas {
     List<ItemListaFila> filas,
   ) async {
     final ids = filas.map((fila) => fila.productoId).whereType<int>().toSet();
-    final precios = await _preciosActivos(ids);
+    final precios = await preciosActivos(_bd, ids);
+    // RN-15: las compras terminadas muestran los montos que se guardaron al
+    // terminarlas, no los de los precios de hoy.
+    final listaIds = filas.map((fila) => fila.listaId).toSet();
+    final archivadas = {
+      for (final l in await (_bd.select(
+        _bd.listas,
+      )..where((l) => l.id.isIn(listaIds) & l.archivada.equals(true))).get())
+        l.id,
+    };
     // RN-22: la unidad de la presentación de cada producto.
     final unidades = {
       for (final p in await (_bd.select(
@@ -370,53 +377,18 @@ final class RepositorioListasDrift implements RepositorioListas {
         _aItem(
           fila,
           unidadProducto: unidades[fila.productoId],
-          precio: fila.productoId == null
-              ? null
-              : CalculoPrecios.masBaratoCompatible(
-                  precios[fila.productoId] ?? const [],
-                  fila.unidad,
-                ),
+          costo: archivadas.contains(fila.listaId)
+              ? _costoGuardado(fila)
+              : costoDeHoy(fila, precios),
         ),
     ];
   }
 
-  /// RN-25: precios vigentes de [productoIds] en tiendas activas, con el
-  /// nombre de su tienda.
-  Future<Map<int, List<PrecioCatalogo>>> _preciosActivos(
-    Set<int> productoIds,
-  ) async {
-    final precios = <int, List<PrecioCatalogo>>{};
-    if (productoIds.isNotEmpty) {
-      final resultados =
-          await (_bd.select(_bd.precios).join([
-                innerJoin(
-                  _bd.tiendas,
-                  _bd.tiendas.id.equalsExp(_bd.precios.tiendaId),
-                ),
-              ])..where(
-                _bd.precios.productoId.isIn(productoIds) &
-                    _bd.tiendas.activa.equals(true),
-              ))
-              .get();
-      for (final fila in resultados) {
-        final precio = fila.readTable(_bd.precios);
-        final tienda = fila.readTable(_bd.tiendas);
-        precios
-            .putIfAbsent(precio.productoId, () => [])
-            .add(
-              PrecioCatalogo(
-                montoCentavos: precio.montoCentavos,
-                cantidadMilesimas: precio.cantidadMilesimas,
-                unidad: precio.unidad,
-                fecha: precio.fecha,
-                tiendaId: tienda.id,
-                tiendaNombre: tienda.nombre,
-              ),
-            );
-      }
-    }
-    return precios;
-  }
+  static (Dinero, String?)? _costoGuardado(ItemListaFila f) =>
+      switch (f.costoGuardadoCentavos) {
+        final centavos? => (Dinero(centavos), f.tiendaGuardada),
+        null => null,
+      };
 
   static Producto _aProducto(ProductoFila f) => Producto(
     id: f.id,
